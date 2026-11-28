@@ -1,5 +1,0 @@
-{
-  "permissions": {
-    "deny": ["Read(~/.config/assistant/secrets/**)"]
-  }
-}

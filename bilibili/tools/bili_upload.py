@@ -9,7 +9,7 @@
   uv run tools/bili_upload.py validate drafts/X.toml  what is wrong with a draft, or "ok"
   uv run tools/bili_upload.py submit drafts/X.toml    upload and submit (after the user approved)
 
-A draft is a TOML file (see drafts/example.toml): title, files, desc, tags,
+A draft is a TOML file (see examples/draft.toml): title, files, desc, tags,
 tid, tid_v2, copyright, source, cover, dtime ("YYYY-MM-DD HH:MM"), dynamic,
 ai_declaration (the user's choice; biliup cannot set it, so `submit` reminds).
 `submit` refuses a draft whose status is already "submitted", runs

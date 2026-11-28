@@ -3,7 +3,6 @@
 name = "版本追踪"
 agent = "claude"
 icon = "bell"
-enabled = false
 sessions = "per-task"
 memory = "state"
 # What the page shows about it (its home card): one line on what it does,

@@ -104,7 +104,7 @@ class TestCommand(Base):
 
 class TestExample(unittest.TestCase):
     def test_example_draft_parses(self):
-        d = bu.load_draft(Path(__file__).resolve().parent.parent / "drafts" / "example.toml")
+        d = bu.load_draft(Path(__file__).resolve().parent.parent / "examples" / "draft.toml")
         errs = bu.validate(d, Path("/"), NOW)
         # Only the example's placeholder files are missing.
         self.assertTrue(all("不存在" in e for e in errs), errs)

@@ -4,7 +4,6 @@ name = "邮件助手"
 # claude or codex
 agent = "claude"
 icon = "mail"
-enabled = true
 # Every request is a new session; the inbox in state/ carries over.
 sessions = "per-task"
 memory = "state"

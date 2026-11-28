@@ -26,7 +26,7 @@ If the sign-in expires (scripts say so), ask the user to run step 2 again; `bili
 ### Upload (投稿)
 
 1. Get the video path(s) (one per part), and what the video is about. Read the video's file name and anything the user gives (script, notes, chapters); ask only for what you cannot tell.
-2. Follow `.agents/skills/bilibili-copywriting/SKILL.md`: write `drafts/<YYYY-MM-DD>-<slug>.toml` (format in `drafts/example.toml`) with the title, description, tags, partition (`tid`), copyright, cover and, if wanted, a scheduled time. Offer 3 alternative titles and a cover brief (subject, the few words on it, contrast), since the cover and title together decide the click.
+2. Follow `.agents/skills/bilibili-copywriting/SKILL.md`: write `drafts/<YYYY-MM-DD>-<slug>.toml` (format in `examples/draft.toml`) with the title, description, tags, partition (`tid`), copyright, cover and, if wanted, a scheduled time. Offer 3 alternative titles and a cover brief (subject, the few words on it, contrast), since the cover and title together decide the click.
    **AI declaration:** never decide it yourself. Ask every time, with AskUserQuestion ("不声明（默认）" first, then "声明使用 AI 合成"), and record the answer as `ai_declaration` in the draft (default `false`). biliup cannot set it: when it is `true`, tell the user after submitting to tick it in the creator centre (稿件编辑 → 创作声明).
 3. `uv run tools/bili_upload.py validate drafts/<file>.toml` and fix what it reports.
 4. Show the draft in full and ask for approval (Approve / Change / Reject). Change: revise and ask again.

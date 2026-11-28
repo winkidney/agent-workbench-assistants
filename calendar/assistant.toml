@@ -3,7 +3,6 @@
 name = "日程助手"
 agent = "claude"
 icon = "calendar"
-enabled = true
 # One ongoing conversation: what is on today carries through the day.
 sessions = "continuous"
 memory = "state"
