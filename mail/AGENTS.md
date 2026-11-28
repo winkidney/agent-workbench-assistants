@@ -18,7 +18,7 @@ When Agent Workbench sends `[Workbench: Set up]`, or the user asks to add a mail
 2. The command prints the one thing the user does in a terminal (never in this conversation): `uv run ../shared/tools/secret.py set mail-<name>`, with an app password or authorization code from their provider (it asks with hidden input). Wait until they say it is done; check with `uv run ../shared/tools/secret.py check mail-<name>`.
 3. Run `uv run tools/fetch.py` and show the result: the first time it counts the account's last two days of mail and writes them to `raw/mail/preview.md`. Do not read the mail files or the preview during setup; tell the user they can open the preview. Errors go to stderr, one line per account that failed.
 4. Ask whether there is another mailbox; if so, go back to 1.
-5. When at least one works, set `enabled = true` on the routine and `ready = true` in `assistant.toml`, run `"$AGENT_WORKBENCH_BIN" assistant reload`, and tell the user mail is now checked every 30 minutes.
+5. When at least one works, switch on the routine and set `ready = true` in `settings.toml` (`[routines."Check mail"]` with `enabled = true`; never in `assistant.toml`), run `"$AGENT_WORKBENCH_BIN" assistant reload`, and tell the user mail is now checked every 30 minutes.
 
 To remove a mailbox, delete its `[[accounts]]` block from `config.toml`. Never ask for a password and never read the secrets folder. If fetching fails, show the error and the step to fix.
 

@@ -17,7 +17,8 @@ Ask one step at a time with AskUserQuestion; do the configuring yourself.
 2. **Sign in.** The user runs, in a terminal (the panel's Terminal tab works):
    `biliup -u ~/.config/assistant/secrets/bilibili-cookies.json login` and scans the QR code with the bilibili app, then `chmod 600 ~/.config/assistant/secrets/bilibili-cookies.json`. Ask "Done" / "Ran into a problem". Never open or print that file.
 3. **Check.** `uv run tools/bili_upload.py --check` (prints the signed-in account's name and mid). Then `uv run tools/bili_stats.py` once: the first run records a baseline and prints a report without deltas.
-4. **Switch on.** In `assistant.toml`: `enabled = true` on "运营报告", `ready = true`; run `"$AGENT_WORKBENCH_BIN" assistant reload`. Add a line to `log.md`.
+4. **Who you are.** Ask the user for their UP name, what the channel is about, and the links and folders replies often point to (a download link in the descriptions, a code repository). Write them to `AGENTS.local.md` in this folder under "## The channel" (create it if missing; it is the user's file, never published): the comment replies and copywriting read it.
+5. **Switch on.** In `settings.toml`: `ready = true` and `[routines."运营报告"]` with `enabled = true` (and "互动管理" when the user wants comments handled daily); never in `assistant.toml`. Run `"$AGENT_WORKBENCH_BIN" assistant reload`. Add a line to `log.md`.
 
 If the sign-in expires (scripts say so), ask the user to run step 2 again; `biliup -u <file> renew` may refresh it without a new scan.
 
@@ -88,11 +89,11 @@ The 12:00 session, or the user saying "处理评论" (run `uv run tools/bili_com
 
 ## Base capabilities
 
-- **Scheduled tasks:** `"$AGENT_WORKBENCH_BIN" routine add --in 2h|--at "YYYY-MM-DD HH:MM"|--daily HH:MM [--days mon,fri]|--every 1d --message "…" [--to this|<assistant>]`; `routine list`, `routine rm <id>`. Messages only; a routine that runs a script goes in `assistant.toml`.
+- **Scheduled tasks:** `"$AGENT_WORKBENCH_BIN" routine add --in 2h|--at "YYYY-MM-DD HH:MM"|--daily HH:MM [--days mon,fri]|--every 1d --message "…" [--to this|<assistant>]`; `routine list`, `routine rm <id>`. Messages only; a routine of the user's that runs a script goes in `settings.toml` as `[routines."<name>"]` (when it runs, `command`, `message`), after they agree to what it runs.
 - **The shared wiki (LLM Wiki):** read `../shared/wiki/index.md` and the pages it points to when knowing the user matters. To keep something lasting (a preference, a fact about the channel), hand it to the personal assistant: `"$AGENT_WORKBENCH_BIN" assistant send main "Remember: …"`. Do not edit `../shared/wiki/` yourself.
 
 ## Where things live
 
-`assistant.toml` (settings, routines), `AGENTS.md` (this procedure), `config.toml` (script settings, no secrets), `tools/` (scripts, each with a test), `.agents/skills/` (`bilibili-copywriting`: titles, tags, descriptions, covers, topics; `bilibili-api`: the endpoints and biliup; `comment-replies`: triage, voice, cards), `drafts/` (upload drafts, pinned-comment lists), `reports/` (daily reports), `state/` (`ideas.md`, `replies/<date>.json`, `reply-voice.md`, `loops.md`, `handoff.md`), `data/stats/` (daily stats snapshots, in git, never edited; `bili_history.py` reads them and `--csv` exports tables to `raw/history/`), `raw/` (trend and comment fetches, exports, `edit/` settings before and after each description edit: not in git), `log.md`.
+`assistant.toml` (settings, routines), `settings.toml` (the user's choices and own routines), `AGENTS.md` (this procedure), `AGENTS.local.md` (who the user is: their UP name, channel, links), `config.toml` (script settings, no secrets), `tools/` (scripts, each with a test), `.agents/skills/` (`bilibili-copywriting`: titles, tags, descriptions, covers, topics; `bilibili-api`: the endpoints and biliup; `comment-replies`: triage, voice, cards), `drafts/` (upload drafts, pinned-comment lists), `reports/` (daily reports), `state/` (`ideas.md`, `replies/<date>.json`, `reply-voice.md`, `loops.md`, `handoff.md`), `data/stats/` (daily stats snapshots, in git, never edited; `bili_history.py` reads them and `--csv` exports tables to `raw/history/`), `raw/` (trend and comment fetches, exports, `edit/` settings before and after each description edit: not in git), `log.md`.
 
 Shared rules: `../AGENTS.md` (read it if your CLI has not already).

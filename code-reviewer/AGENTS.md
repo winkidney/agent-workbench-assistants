@@ -17,7 +17,7 @@ When Agent Workbench sends `[Workbench: Set up]`, or the user asks:
 1. Run `gh auth status`. If it is not signed in, ask the user to run `gh auth login` in their own terminal, and wait. No secret is needed: `gh` keeps its own sign-in. Never ask for a token.
 2. Ask whether to watch every repository or only some (`repos`, `owners` in `config.toml`), what to leave out (`ignore`; by author or title prefix: `ignore_prs`), whether to also list pull requests that need a review nobody was asked for (`review_required`, needs `owners` or `repos`), and whether to list drafts (`drafts`). Write the answers into `config.toml`.
 3. Run `uv run tools/prs.py` once and show what it found. The first run lists everything waiting now and remembers it, so record those in `state/reviews.md` (step 1 below) and offer to review them (step 2).
-4. When it works, set `enabled = true` on the routine in `assistant.toml`, run `"$AGENT_WORKBENCH_BIN" assistant reload`, and tell the user it checks every 30 minutes and only wakes them when something new arrives.
+4. When it works, switch it on in `settings.toml` (`ready = true`, and `[routines."Check review requests"]` with `enabled = true`; never in `assistant.toml`), run `"$AGENT_WORKBENCH_BIN" assistant reload`, and tell the user it checks every 30 minutes and only wakes them when something new arrives.
 
 ## When review requests arrive
 

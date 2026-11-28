@@ -16,7 +16,7 @@ When Agent Workbench sends `[Workbench: Set up]`, or the user asks:
 2. Show the projects in `config.toml` and ask which to add or remove. Offer to find the GitHub repository of a tool they name (`gh search repos <name>`; check it publishes Releases with `gh release list -R owner/name -L 3`). Ask whether pre-releases count (`prereleases`).
 3. Ask how they use each tool (which commands, flags and config they rely on) if the wiki does not say, so summaries can weigh changes; hand what you learn to Moss (Base capabilities).
 4. Run `uv run tools/releases.py` once and show what it printed: the latest release of each project. Fix any repository it could not read. These releases are now marked as seen, so sum them up into `state/inbox.md` now (as in Summing up).
-5. When it works, set `enabled = true` on the routine in `assistant.toml`, run `"$AGENT_WORKBENCH_BIN" assistant reload`, and say it checks every morning at 09:00 and wakes you only when something is new.
+5. When it works, switch it on in `settings.toml` (`ready = true`, and `[routines."Check releases"]` with `enabled = true`; never in `assistant.toml`), run `"$AGENT_WORKBENCH_BIN" assistant reload`, and say it checks every morning at 09:00 and wakes you only when something is new.
 
 ## Summing up (background runs)
 

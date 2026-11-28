@@ -24,7 +24,7 @@ Each works with Claude Code and Codex: one procedure (`AGENTS.md`) and one set o
 
 ## Quick start
 
-**Requirements:** [Agent Workbench](https://github.com/winkidney/agent-workbench) with its assistants set up, the [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and/or [Codex](https://github.com/openai/codex) CLI logged in, and [uv](https://docs.astral.sh/uv/) for the scripts.
+**Requirements:** [Agent Workbench](https://github.com/winkidney/agent-workbench) v0.7.34 or later with its assistants set up, the [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and/or [Codex](https://github.com/openai/codex) CLI logged in, and [uv](https://docs.astral.sh/uv/) for the scripts.
 
 1. In Agent Workbench, open **Settings → Assistants → Add from a catalog** and click **Browse**. This catalog is the default.
 2. Pick an assistant, choose its folder name and agent, and click **Install**.
@@ -43,6 +43,11 @@ Passwords and tokens never go through the conversation: you save them yourself w
 
 - **Updates are your call.** When this catalog has a newer version, the workbench says so; **Update** shows first what each file would do, with anything that runs on your computer marked.
 - **Your changes survive updates.** Change an assistant's procedure or a skill and the change is yours: files you did not change take the new version, files you changed get the update merged in, and what does not merge stays as you have it unless you choose otherwise (or ask Moss to merge it).
+- **Make it yours without forking it.** Keep the definition as it is here and put your own touches beside it:
+  - `settings.toml`: switches, card text, and routines. `[routines."<name>"]` changes only the keys you set of a routine here (another time, message or command); a new name is a routine of your own.
+  - `AGENTS.local.md`: your rules, who you are, how you like things done. Claude Code and Codex both read it after `AGENTS.md`, and it wins where they differ.
+
+  Updates then simply replace the definition, and the preview says what your settings keep over them.
 - **Your data stays private.** `settings.toml` (your choices), `config.toml`, `state/`, `log.md` and every record live only in your repository. Definition files you did not change are not committed there at all; on another computer the workbench installs them again from `assistants.lock.toml`.
 
 ## What an assistant is
@@ -57,7 +62,7 @@ mail/
 └── .claude/settings.json   optional: what Claude may and may not use
 ```
 
-Everything else in an installed assistant's folder (`settings.toml`, `config.toml`, `state/`, `log.md`, `raw/`, …) is data and never comes from here. The full rules are in Agent Workbench's [ADR 0031](https://github.com/winkidney/agent-workbench/blob/main/docs/adr/0031-assistants-install-from-catalogs.md).
+Everything else in an installed assistant's folder (`settings.toml`, `AGENTS.local.md`, `config.toml`, `state/`, `log.md`, `raw/`, …) is yours and never comes from here. The full rules are in Agent Workbench's [ADR 0031](https://github.com/winkidney/agent-workbench/blob/main/docs/adr/0031-assistants-install-from-catalogs.md).
 
 ## Make your own catalog
 

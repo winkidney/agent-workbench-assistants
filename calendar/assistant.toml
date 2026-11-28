@@ -23,7 +23,7 @@ effort = "high"
 
 # Today's events, handed to you with the message to say what the day holds;
 # an empty calendar prints nothing, so nobody is woken. With the connector
-# backend, setup deletes `command` and the message alone asks you.
+# backend, setup switches on "Today's agenda (connector)" below instead.
 
 [options.codex]
 model = "gpt-6.2-sol"
@@ -34,7 +34,16 @@ name = "Today's agenda"
 daily = "08:00"
 days = ["mon", "tue", "wed", "thu", "fri"]
 command = "uv run tools/cal.py agenda --day today --quiet-empty"
-message = "Today's calendar (with the connector: read it yourself). Tell me what the day holds, what to prepare, and any clashes, in a few lines; add reminders for what needs preparing."
+message = "Today's calendar. Tell me what the day holds, what to prepare, and any clashes, in a few lines; add reminders for what needs preparing."
+enabled = false
+
+# The same with the Google Calendar connector (backend = "connector"): no
+# script, the session reads the calendar.
+[[routines]]
+name = "Today's agenda (connector)"
+daily = "08:00"
+days = ["mon", "tue", "wed", "thu", "fri"]
+message = "Read today's calendar with the connector. Tell me what the day holds, what to prepare, and any clashes, in a few lines; add reminders for what needs preparing. Nothing today: say so in one line and end with [Nothing for you]."
 enabled = false
 
 # Only a script, no agent: a notification about 15 minutes before each

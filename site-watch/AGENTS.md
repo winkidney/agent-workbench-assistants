@@ -15,7 +15,7 @@ When Agent Workbench sends `[Workbench: Set up]`, or the user asks:
 1. Ask which addresses to watch and, for each, whether it answers with a status other than 200, which text on the page shows it really works, and how many days before certificate expiry to warn (default 14).
 2. Add them as `[[sites]]` tables at the end of `config.toml` (keys: `url`, `expect`, `contains`, `tls_days`; the comments there explain them).
 3. Run the check once: `uv run tools/check.py --status`, and show the line for every site. Exit status 2 with a message means the config is wrong: fix it and run again. Clear up any site that is DOWN with the user before going on.
-4. Set `enabled = true` on the routine in `assistant.toml`, run `"$AGENT_WORKBENCH_BIN" assistant reload`, and tell the user: checks run every 15 minutes and notify only on changes.
+4. Switch it on in `settings.toml` (`ready = true`, and `[routines."Check sites"]` with `enabled = true`; never in `assistant.toml`), run `"$AGENT_WORKBENCH_BIN" assistant reload`, and tell the user: checks run every 15 minutes and notify only on changes.
 
 ## When the user asks
 
