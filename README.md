@@ -1,28 +1,80 @@
-# Agent Workbench 助手目录
+# Agent Workbench Assistants
 
-一个给 [Agent Workbench](https://github.com/winkidney/agent-workbench) 用的助手目录（catalog）：每个文件夹是一个助手的定义——做法（`AGENTS.md`）、设置和定时任务（`assistant.toml`）、脚本（`tools/`，每个都有测试）、技能（`.agents/skills/`）和配置模板（`config.example.toml`）。Claude Code 和 Codex 都能运行它们（同一份做法和技能，两边各自读取）。
+Ready-made assistants for [Agent Workbench](https://github.com/winkidney/agent-workbench): mail, code review, calendar, release and site watching, and a Bilibili channel helper. Install one in a click; it asks what it needs the first time you use it.
 
-这里只有定义，没有任何人的账号、邮件、数据或记录：装上后，助手第一次用时会一步步问你要什么。
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Agent Workbench](https://img.shields.io/badge/for-Agent%20Workbench-2f6f4f)](https://github.com/winkidney/agent-workbench)
 
-| 文件夹 | 助手 | 做什么 |
-|---|---|---|
-| `mail` | 邮件助手 | 只读获取 IMAP 邮箱的新邮件，你预览、批准后整理，逐封问你怎么处理；回复经你逐字审阅后才发出 |
-| `code-reviewer` | Code Reviewer | 找出 GitHub 上等你 review 的 PR，经你同意后审查，批准后才发布意见 |
-| `calendar` | 日程助手 | 查询和添加日程（Google 日历、CalDAV、iCal），早上报告当天安排，开始前提醒 |
-| `bilibili` | BILIBILI 运营助手 | 投稿包装、每日运营报告、评论整理和回复草稿、选题；方向在设置时填写 |
-| `release-watch` | 版本追踪 | 关注 GitHub 项目的新版本，有新版本时告诉你 |
-| `site-watch` | 站点巡检 | 定时检查网站能否访问、证书是否快到期 |
+[简体中文](README.zh-CN.md)
 
-## 安装
+This repository is a **catalog**: each top-level folder is one assistant's definition, its procedure, routines, scripts and skills. It holds no one's accounts, mail or records. What an assistant learns about you, its settings and its work stay in your own private repository.
 
-1. 安装 [Agent Workbench](https://github.com/winkidney/agent-workbench)，以及 Claude Code 或 Codex（至少一个，已登录），并按提示设置好助手（Moss 会随 workbench 一起装上）。
-2. 打开 **Settings → Assistants → Add from a catalog**，点 **Browse**：这个目录是默认的。挑一个助手，选好文件夹名和 agent，点 **Install**。
-3. 在侧栏点开它，按 **Set up**：它会问你需要什么（邮箱、要关注的仓库、日历……）。密码和令牌用 `uv run ~/assistants/shared/tools/secret.py set <名字>` 自己保存，不会进对话。设置完成后它的定时任务才会打开。
+## Assistants
 
-装好的助手：
-- **定义来自这个目录**，有新版本时 workbench 会提示，你点了才更新；你改过的文件会问你用新版还是保留你的。
-- **你的东西只在你的仓库**：`settings.toml`（你的选择）、`config.toml`、`state/`、`log.md` 和各种记录。没改过的定义文件不会进你的仓库，换电脑时 workbench 按 `assistants.lock.toml` 从这里装回来。
+| Folder | Assistant | What it does | Routines |
+| --- | --- | --- | --- |
+| [`mail`](mail) | Mail | Fetches new mail from one or more IMAP mailboxes read-only; you preview and approve before it sorts, then it asks what to do with each message. Replies go out only after you approve them word for word. | every 30 min; a summary at 10:00 |
+| [`code-reviewer`](code-reviewer) | Code Reviewer | Finds GitHub pull requests waiting for your review, reviews them when you agree, and posts comments only after you approve them. | every 30 min |
+| [`calendar`](calendar) | Calendar | Looks up and adds events (Google Calendar, CalDAV, iCal), reports the day's agenda in the morning and reminds you before things start. | weekday agenda at 08:00; every 10 min |
+| [`bilibili`](bilibili) | Bilibili | Upload packaging, a daily channel report, comment sorting with reply drafts, and topic ideas; directions are set up by you. | report at 10:00; comments at 12:00 |
+| [`release-watch`](release-watch) | Release watch | Watches the GitHub projects you depend on and summarizes the releases that matter to you. | daily at 09:00 |
+| [`site-watch`](site-watch) | Site watch | Checks your websites and tells you only when one goes down, comes back, or its certificate is about to expire. | every 15 min |
 
-## 分享你自己的助手
+Each works with Claude Code and Codex: one procedure (`AGENTS.md`) and one set of skills (`.agents/skills/`) that both read. Routines stay off until you finish setting the assistant up.
 
-任何 git 仓库都可以是助手目录：顶层每个带 `assistant.toml` 的文件夹就是一个助手。把它的地址加到 **Catalogs…** 里，朋友就能从你的目录安装。助手里哪些算定义、哪些算数据，见 Agent Workbench 的 ADR 0031。
+## Quick start
+
+**Requirements:** [Agent Workbench](https://github.com/winkidney/agent-workbench) with its assistants set up, the [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and/or [Codex](https://github.com/openai/codex) CLI logged in, and [uv](https://docs.astral.sh/uv/) for the scripts.
+
+1. In Agent Workbench, open **Settings → Assistants → Add from a catalog** and click **Browse**. This catalog is the default.
+2. Pick an assistant, choose its folder name and agent, and click **Install**.
+3. Open it in the sidebar and click **Set up**. It asks for what it needs (a mailbox, the repositories to watch, a calendar…), one step at a time.
+
+Or ask Moss: *"install the mail assistant"*. From a terminal, with the workbench running:
+
+```sh
+agent-workbench assistant catalog
+agent-workbench assistant install mail --agent codex
+```
+
+Passwords and tokens never go through the conversation: you save them yourself with `uv run ~/assistants/shared/tools/secret.py set <name>`, readable by you only.
+
+## Your copy stays yours
+
+- **Updates are your call.** When this catalog has a newer version, the workbench says so; **Update** shows first what each file would do, with anything that runs on your computer marked.
+- **Your changes survive updates.** Change an assistant's procedure or a skill and the change is yours: files you did not change take the new version, files you changed get the update merged in, and what does not merge stays as you have it unless you choose otherwise (or ask Moss to merge it).
+- **Your data stays private.** `settings.toml` (your choices), `config.toml`, `state/`, `log.md` and every record live only in your repository. Definition files you did not change are not committed there at all; on another computer the workbench installs them again from `assistants.lock.toml`.
+
+## What an assistant is
+
+```text
+mail/
+├── assistant.toml          name, agent, routines, what its card shows
+├── AGENTS.md               its procedure (CLAUDE.md is made from it on install)
+├── config.example.toml     becomes your config.toml
+├── tools/                  scripts its routines and skills run, each with tests
+├── .agents/skills/         its skills, read by Claude Code and Codex
+└── .claude/settings.json   optional: what Claude may and may not use
+```
+
+Everything else in an installed assistant's folder (`settings.toml`, `config.toml`, `state/`, `log.md`, `raw/`, …) is data and never comes from here. The full rules are in Agent Workbench's [ADR 0031](https://github.com/winkidney/agent-workbench/blob/main/docs/adr/0031-assistants-install-from-catalogs.md).
+
+## Make your own catalog
+
+Any git repository is a catalog: every top-level folder with an `assistant.toml` is an assistant. Push one, add its address under **Settings → Assistants → Catalogs…**, and anyone you share it with can install from it.
+
+Before you publish, take out everything personal: accounts, addresses, names, real IDs in tests and examples, and anything under `state/` or `raw/`.
+
+## Security
+
+Installing an assistant runs its scripts on your computer, with your account, on the schedule its routines set. Read an assistant's `tools/` and `assistant.toml` before you set it up, and install only from catalogs you trust. The workbench marks every update that changes what runs.
+
+Mail, which reads messages from anyone, asks before each command and edit, and its `.claude/settings.json` takes away the web and the secrets folder. See [SECURITY.md](SECURITY.md) to report a problem.
+
+## Contributing
+
+Fixes, new assistants and improvements are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,26 @@
+# Contributing
+
+Thanks for helping. Fixes to an assistant, new assistants and clearer procedures are all welcome; for a new assistant or a larger change, open an issue first so we can agree on the approach.
+
+## Trying a change
+
+Install the assistant from your fork: add your fork's address under **Settings → Assistants → Catalogs…** in [Agent Workbench](https://github.com/winkidney/agent-workbench), then install from it into a folder of its own (for example `mail-dev`), and set it up with test accounts.
+
+## Tests
+
+Every script in `tools/` has a test beside it that runs without a network or an account:
+
+```sh
+cd mail && uv run tools/test_fetch.py
+for t in */tools/test_*.py; do (cd "${t%%/tools/*}" && uv run "tools/${t##*/}") || echo "FAILED: $t"; done
+```
+
+## Guidelines
+
+- **Definitions only.** No accounts, addresses, names, tokens, real IDs or personal examples, in code, tests or docs. Data folders (`state/`, `raw/`, `drafts/`, `reports/`) and `log.md` do not belong here; `.gitignore` leaves out caches.
+- **Both agents.** Keep the procedure in `AGENTS.md` and skills in `.agents/skills/`; do not add a `CLAUDE.md` (the workbench makes it). Claude-only settings go in `.claude/settings.json`.
+- **Safe by default.** New routines ship with `enabled = false` and the assistant with `ready = false`. Anything that sends, posts, deletes or spends asks the user first. Secrets are read from files the user saves with `secret.py`, never asked for in the conversation.
+- **Scripts.** Python with inline `uv` metadata (`#!/usr/bin/env -S uv run --script`), standard library where possible, with a test.
+- **Keep the card true.** `description`, `capabilities`, `examples` and `requires` in `assistant.toml` say what the assistant really does.
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), for example `fix(mail): keep unread flags when fetching`.
