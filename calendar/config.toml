@@ -1,0 +1,33 @@
+# Which calendar tools/cal.py reads and writes:
+#   "google"     Google Calendar (sign in once: uv run tools/cal.py auth)
+#   "caldav"     iCloud, Fastmail, Nextcloud, or the account your system
+#                calendar syncs with
+#   "ics"        a calendar's private iCal address or a .ics file (read only)
+#   "connector"  this assistant uses Claude's Google Calendar connector in
+#                its sessions instead of the script
+backend = "google"
+
+# ics: a .ics file on this computer (relative to this folder), or empty
+# to read the calendar's private iCal address (Google: Settings → your
+# calendar → "Secret address in iCal format") from the file named here in
+# ~/.config/assistant/secrets/. The address is a password: never here.
+ics_file = ""
+ics_secret = "calendar-ics-url"
+
+# caldav: the server (no user or password in it), your user, and the file
+# in ~/.config/assistant/secrets/ that holds its app password.
+#   iCloud: https://caldav.icloud.com/   Fastmail: https://caldav.fastmail.com/
+#   Nextcloud: https://<host>/remote.php/dav/
+caldav_url = ""
+caldav_user = ""
+caldav_secret = "caldav-password"
+# The calendar to use by name; empty: the first that holds events
+# (`cal.py check` lists the others).
+calendar = ""
+
+# google: the calendar ID ("primary" is your main one; others: Google
+# Calendar → Settings → the calendar → Integrate calendar) and the file in
+# ~/.config/assistant/secrets/ holding your OAuth client and, after
+# `cal.py auth`, the sign-in.
+google_calendar = "primary"
+google_secret = "google-calendar.json"

@@ -1,0 +1,32 @@
+# Settings the scripts in tools/ read. No secrets here: the sign-in lives in
+# the file named below, under ~/.config/assistant/secrets/ (mode 600).
+
+# biliup's cookie file, written by `biliup -u <path> login` (QR code).
+cookie_file = "bilibili-cookies.json"
+
+# The biliup binary: a name on PATH or an absolute path.
+biliup = "~/.local/bin/biliup"
+
+# The user's content directions. Drafts, packaging advice and topic
+# brainstorming all start from these.
+directions = []
+
+[stats]
+# The daily report lists in full the videos published within this many days
+# (older ones only by their gain); the snapshot keeps every video.
+recent_days = 30
+
+[trends]
+# Keywords searched for recent, much-watched videos (tools/bili_trends.py).
+keywords = []
+# Searches keep videos published within this many days, most watched first.
+search_days = 30
+# How many results to keep per list.
+limit = 20
+
+# Partition rankings to read: new partition id (tid_v2) = name.
+[trends.rankings]
+1008 = "游戏"
+1010 = "知识"
+1011 = "人工智能"
+1012 = "科技数码"

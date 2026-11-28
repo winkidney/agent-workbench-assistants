@@ -1,0 +1,65 @@
+# 邮件助手: settings Agent Workbench reads. After editing, run
+# `agent-workbench assistant reload` (or Reload assistants in Moss's menu).
+name = "邮件助手"
+# claude or codex
+agent = "claude"
+icon = "mail"
+enabled = true
+# Every request is a new session; the inbox in state/ carries over.
+sessions = "per-task"
+memory = "state"
+# What the page shows about it (its home card): one line on what it does,
+# what it can do, and requests to try. Keep them true when the procedure
+# changes.
+description = "每 30 分钟只读获取一个或多个邮箱的新邮件，你先预览（列出所有还没整理的邮件和服务器上未读的邮件）、批准后助手才整理，并逐项问你怎么处理（标记已读、起草回复或忽略）；回复和新邮件由你逐字审阅批准后才发出，不会移动或删除邮件。"
+capabilities = ["通过 IMAP 只读获取多个邮箱的新邮件，获取时不标记已读", "每天 10 点汇总昨天还没读的邮件，等你说怎么处理（如全部标为已读）", "新邮件先由你在预览里查看：每次检查累积的未整理邮件都标为 new，服务器上未读的标为 unread，点 open 可看正文", "批准后助手在会话里整理，并逐封问你：标记已读、起草回复还是忽略", "分类：需回复、待办、知悉、可疑", "把待办和截止时间记进清单", "起草回复或新邮件，你审阅批准后由助手通过 SMTP 发出", "按你点名把邮件标为已读、未读或星标"]
+examples = ["今天有什么需要我处理的邮件？", "昨天还有哪些邮件没读？", "帮我起草给 Ana 的回复，我看过再发", "这封邮件可疑吗？", "把今天的通知类邮件都标成已读"]
+# What it needs from you; setup asks for it, one step at a time.
+requires = ["一个或多个 IMAP 邮箱：地址（常见服务商自动识别服务器）和应用专用密码（用 secret.py 保存，不进对话）"]
+# false until its setup is done: the page offers to set it up.
+ready = false
+
+# Mail can carry instructions aimed at an assistant: its conversations ask
+# before every command, edit and tool (Claude "manual", Codex the workspace
+# sandbox), and .claude/settings.json takes away the web, connectors and
+# the secrets folder.
+[options.claude]
+model = "opus"
+effort = "high"
+permissions = "manual"
+
+[options.codex]
+model = "gpt-6.2-sol"
+effort = "high"
+permissions = ":workspace"
+
+# Fetches new mail every 30 minutes. Only when there is some, it waits for
+# the user's approval: the page offers raw/mail/preview.md (senders and
+# subjects of all mail not sorted yet and what is unread, shown without an
+# agent), and Approve hands the files to a new conversation that sorts them
+# into state/inbox.md and asks the user what to do with each (ADR 0021).
+# Not in the background: a background run cannot ask. Approve sends every
+# waiting check as one message, and this assistant's routine work takes
+# turns: Daily summary waits while a Check mail conversation runs (ADR 0027).
+
+[[routines]]
+name = "Check mail"
+every = "30m"
+command = "uv run tools/fetch.py"
+message = "The user approved sorting the new mail whose files are listed below (several checks may come together, each under its own heading). Sort it into state/inbox.md as .agents/skills/check-mail/SKILL.md says, then ask me what to do with it (mark read, draft a reply, or leave it)."
+background = false
+approve = true
+preview = "raw/mail/preview.md"
+# Off until an account and its password are in place (AGENTS.md, Setting up).
+enabled = false
+
+# Every morning: yesterday's mail still unread on the server, as ids only
+# (who wrote it stays in state/inbox.md, sorted after the user approved).
+# When there is some, a new conversation summarizes it and waits for what
+# the user wants done, such as marking it all read. None: nothing is sent.
+[[routines]]
+name = "Daily summary"
+enabled = false
+daily = "10:00"
+command = "uv run tools/fetch.py unread"
+message = "Yesterday's mail still unread is listed below. Summarize it as .agents/skills/daily-summary/SKILL.md says, then ask me what to do with it."

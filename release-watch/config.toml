@@ -1,0 +1,10 @@
+# Read by tools/releases.py. No secrets here: it uses `gh` if signed in,
+# else GitHub's public API (60 requests an hour, enough for a daily check).
+
+# Projects to watch: GitHub repositories as "owner/name". Only GitHub
+# Releases count; a project that publishes tags only shows nothing.
+repos = ["anthropics/claude-code", "openai/codex"]
+
+# true: report pre-releases (alpha, beta, rc) too. Pre-releases skipped while
+# this is false are never reported later.
+prereleases = false

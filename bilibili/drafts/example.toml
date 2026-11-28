@@ -1,0 +1,34 @@
+# An upload draft: copy to drafts/<YYYY-MM-DD>-<slug>.toml and fill in.
+# Check with: uv run tools/bili_upload.py validate drafts/<file>.toml
+# `submit` adds status, bvid and submitted_at at the top.
+
+title = "【Godot 4】30 分钟做出可玩的平台跳跃原型｜零基础 P1"
+# One file per part (分 P), in order. Absolute paths, or relative to drafts/.
+files = ["/home/user/Videos/godot-platformer-p1.mp4"]
+# Optional: jpg or png. Without it bilibili picks a frame.
+cover = "/home/user/Videos/godot-platformer-p1-cover.jpg"
+# Old partition id (required by biliup; see .agents/skills/bilibili-api) and,
+# optionally, the new one. bilibili may reassign the partition itself.
+tid = 231
+tid_v2 = 2096
+# 1 = 自制, 2 = 转载 (then `source` = the original's link).
+copyright = 1
+source = ""
+# Up to 10; no commas inside a tag.
+tags = ["Godot", "Godot4", "游戏开发", "独立游戏", "GDScript", "平台跳跃", "教程", "零基础"]
+# Ask the user every time; default false. biliup cannot set it: when true,
+# the user ticks 创作声明 → 使用人工智能合成技术 in the creator centre.
+ai_declaration = false
+# Optional scheduled publishing, local time, 4 hours to 15 days ahead.
+dtime = ""
+# Optional text for the space dynamic.
+dynamic = ""
+desc = """
+30 分钟用 Godot 4 从零做出可玩的平台跳跃原型，零基础可跟。
+工程文件：见置顶评论
+00:00 效果演示
+01:10 新建项目与场景
+……
+工具与版本：Godot 4.x
+本期讨论：你最想在平台跳跃里加什么机制？
+"""

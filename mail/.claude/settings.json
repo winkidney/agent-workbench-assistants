@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.config/assistant/secrets/**)",
+      "WebFetch",
+      "WebSearch",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "mcp__claude_ai_Gmail",
+      "mcp__claude_ai_Slack",
+      "mcp__claude_ai_Linear",
+      "mcp__claude_ai_Notion",
+      "mcp__claude_ai_Google_Drive",
+      "mcp__claude_ai_Google_Docs",
+      "mcp__claude_ai_Google_Sheets",
+      "mcp__claude_ai_Google_Slides",
+      "mcp__claude_ai_Google_Calendar",
+      "mcp__claude_ai_Claude_Docs",
+      "mcp__claude_ai_Claude_Data",
+      "mcp__claude_ai_Meetings",
+      "mcp__claude_ai_Supabase",
+      "mcp__claude_ai_Nonce",
+      "mcp__claude_ai_Deel",
+      "mcp__claude_ai_Aspire"
+    ]
+  }
+}

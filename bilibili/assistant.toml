@@ -1,0 +1,91 @@
+# BILIBILI 运营助手: settings Agent Workbench reads. After editing, run
+# `agent-workbench assistant reload` (or Reload assistants in Moss's menu).
+name = "BILIBILI 运营助手"
+# claude or codex
+agent = "claude"
+icon = "video"
+# per-task: every request or routine run starts a new session (a topic).
+# continuous: one ongoing conversation, a new session each day or when its
+# context fills; state/handoff.md carries over.
+sessions = "per-task"
+# state: this assistant keeps state/ and log.md. wiki: it also maintains
+# ../shared/wiki from its conversations.
+memory = "state"
+# What the page shows about it (its home card): one line on what it does,
+# what it can do, and requests to try. Keep them true when the procedure
+# changes.
+description = "B 站运营助手：投稿、包装优化、每日运营报告、评论互动管理、选题头脑风暴"
+capabilities = [
+  "起草标题、简介、标签和分区，你批准后用 biliup 上传投稿",
+  "按 B 站的标签和标题规则诊断包装，提高封面点击率",
+  "每天 10:00 生成运营报告：粉丝增长、视频日增量、值得关注的变化",
+  "每天 12:00 整理新评论，用你的口吻草拟回复，你逐条确认后统一发送",
+  "结合你的稿件数据和全站热点，一起头脑风暴新选题",
+]
+examples = [
+  "投稿 ~/Videos/my-video.mp4",
+  "帮我优化最近一期视频的标题和封面",
+  "最近我关注的方向有什么热点？一起想想下期选题",
+  "看看昨天的运营数据",
+  "处理评论",
+]
+# What it needs from you: a signed-in CLI (gh), an MCP server, an API token,
+# an account. The page shows it; setup asks for it, one step at a time.
+requires = [
+  "biliup：命令行上传工具（可由助手安装）",
+  "B 站登录：在终端运行 biliup login 扫码，cookie 存在 ~/.config/assistant/secrets/bilibili-cookies.json（权限 600）",
+]
+# false until its setup is done: the page offers to set it up.
+ready = false
+
+# Its sessions' model and effort (also mode, permissions), per agent; what
+# a table leaves out follows Settings → Agents. Its Settings change them.
+# [options.claude]
+# model = "opus"
+# effort = "high"
+
+# A routine sends this assistant a message, runs a command in this folder,
+# or runs a command and sends what it printed (only when it printed
+# something). Schedules: daily = "HH:MM" (days = ["mon", "fri"]),
+# every = "30m" / "2h" / "1d", at = "2026-12-01 09:00" (once), or
+# cron = "0 9 1 * *" (minute hour day month weekday, local time; "@weekly").
+#
+# [[routines]]
+# name = "Friday report"
+# daily = "17:00"
+# days = ["fri"]
+# message = "Draft this week's report and ask me to approve it."
+#
+# [[routines]]
+# name = "Check for new items"
+# every = "30m"
+# command = "uv run tools/check.py"
+# message = "Sort these and tell me what needs me."
+#
+# background = true hands the message (and what the command printed) to a
+# run nobody watches, not to a session: for outside content such as mail.
+# It can only read and edit files here; the workbench commits its changes.
+# [[routines]]
+# name = "Sort new mail"
+# every = "30m"
+# command = "uv run tools/fetch.py"
+# message = "Sort these into state/inbox.md as .agents/skills says."
+# background = true
+
+
+[[routines]]
+name = "运营报告"
+daily = "10:00"
+enabled = false
+command = "uv run tools/bili_stats.py"
+message = "写今天的运营报告（简体中文），按 AGENTS.md 的“Operations report”：统计数据和值得关注的信息，存到 reports/，并告诉我要点。"
+
+# One session does both: the cards are built from the triage it just did.
+# inbox prints nothing (so no session opens) when there are no new comments
+# and nothing left waiting.
+[[routines]]
+name = "互动管理"
+daily = "12:00"
+enabled = false
+command = "uv run tools/bili_comments.py inbox"
+message = "有评论要处理（见下）。按 .agents/skills/comment-replies/SKILL.md：先整理新评论并草拟回复（第一部分，写入 state/replies/ 并运行 check），紧接着在这个会话里做审批（第三部分）：总览、提问卡片逐条请我选择或改写，最后统一确认后发送。"

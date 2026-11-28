@@ -1,0 +1,18 @@
+# Where tools/fetch.py reads mail (IMAP over TLS), one [[accounts]] per mailbox.
+# Add one with `uv run tools/fetch.py add ADDRESS [--name work]`: it guesses
+# the server for Gmail, Outlook, QQ, 163, 126, iCloud, Yahoo and Fastmail, or
+# takes --host (a server, or gmail / outlook / … for a company mailbox there).
+# An account may set: name (default: user), user, host, port (993),
+# folder ("INBOX") and secret (default: mail-<name>).
+# Passwords are not here: each is in ~/.config/assistant/secrets/<secret>,
+# readable by you only (uv run ../shared/tools/secret.py set <secret>).
+# Gmail: an app password (Google account → Security). QQ, 163, 126: turn IMAP
+# on in the mailbox settings and use the authorization code.
+
+# How many days back to look; mail seen before is skipped.
+days = 2
+
+# [[accounts]]
+# name = "personal"
+# user = "you@example.com"
+# host = "imap.gmail.com"

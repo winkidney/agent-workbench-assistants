@@ -1,0 +1,50 @@
+# Moss: settings Agent Workbench reads. After editing, run
+# `agent-workbench assistant reload` (or Reload assistants in Moss's menu).
+name = "Moss"
+# claude or codex
+agent = "claude"
+# per-task: every request or routine run starts a new session (a topic).
+# continuous: one ongoing conversation, a new session each day or when its
+# context fills; state/handoff.md carries over.
+sessions = "continuous"
+# state: this assistant keeps state/ and log.md. wiki: it also maintains
+# ../shared/wiki from its conversations.
+memory = "wiki"
+# What the page shows about it (its home card): one line on what it does,
+# what it can do, and requests to try. Keep them true when the procedure
+# changes.
+description = "你的个人助理：一个持续的对话，记住对你重要的事。"
+capabilities = ["一句话设置提醒和定时任务", "帮你记住信息、整理成 wiki、收藏有用的知识", "经你批准后为重复的工作创建助理", "把任务转交给你的其他助理", "每晚提醒各助理提交改动，并与远端保持同步"]
+examples = ["你能做什么？", "我有哪些助理？", "2 小时后提醒我给 Ana 打电话", "每个工作日 9 点问我今天最重要的三件事", "收藏这个网址：", "帮我总结并加入 wiki：", "帮我建一个写周报的助理"]
+# What it needs from you; setup asks for it, one step at a time.
+requires = []
+# Set up and working.
+ready = true
+
+[options.claude]
+model = "opus"
+effort = "high"
+
+[options.codex]
+model = "gpt-6.2-sol"
+effort = "high"
+
+[[routines]]
+name = "Daily check"
+daily = "08:30"
+message = "Check state/loops.md: what is due today or overdue, and what needs me. Keep it short."
+
+[[routines]]
+name = "Weekly wiki check"
+daily = "10:00"
+days = ["sun"]
+message = "Check ../shared/wiki as AGENTS.md says under Lint, fix what you can, and ask me about the rest."
+
+
+# Prints nothing when every folder is committed and pushed, so most nights
+# nobody is woken. Otherwise Moss follows AGENTS.md, Repository sync.
+[[routines]]
+name = "Repository sync"
+daily = "22:00"
+command = "uv run tools/repo_sync.py"
+message = "The repository of assistants has uncommitted changes or is out of step with its remote (below). Handle it as AGENTS.md says under Repository sync."

@@ -1,0 +1,48 @@
+# 日程助手: settings Agent Workbench reads. After editing, run
+# `agent-workbench assistant reload` (or Reload assistants in Moss's menu).
+name = "日程助手"
+agent = "claude"
+icon = "calendar"
+enabled = true
+# One ongoing conversation: what is on today carries through the day.
+sessions = "continuous"
+memory = "state"
+# What the page shows about it (its home card): one line on what it does,
+# what it can do, and requests to try. Keep them true when the procedure
+# changes.
+description = "查询和添加日程，并围绕日程设置提醒和准备任务。"
+capabilities = ["回答今天、明天、本周有什么安排", "经你批准后添加日程", "工作日早上报告当天日程", "日程开始前 15 分钟通知"]
+examples = ["今天有什么安排？", "明天下午 3 点加一个 1 小时的会议", "周五的评审前一天提醒我准备"]
+# What it needs from you; setup asks for it, one step at a time.
+requires = ["日历：Google 日历（OAuth 客户端 + 一次网页授权）、CalDAV 账号（应用专用密码）、私有 iCal 地址，或 Claude 的 Google 日历连接器，任选其一"]
+# false until its setup is done: the page offers to set it up.
+ready = false
+
+[options.claude]
+model = "opus"
+effort = "high"
+
+# Today's events, handed to you with the message to say what the day holds;
+# an empty calendar prints nothing, so nobody is woken. With the connector
+# backend, setup deletes `command` and the message alone asks you.
+
+[options.codex]
+model = "gpt-6.2-sol"
+effort = "high"
+
+[[routines]]
+name = "Today's agenda"
+daily = "08:00"
+days = ["mon", "tue", "wed", "thu", "fri"]
+command = "uv run tools/cal.py agenda --day today --quiet-empty"
+message = "Today's calendar (with the connector: read it yourself). Tell me what the day holds, what to prepare, and any clashes, in a few lines; add reminders for what needs preparing."
+enabled = false
+
+# Only a script, no agent: a notification about 15 minutes before each
+# timed event, each said once; nothing starting soon prints nothing.
+[[routines]]
+name = "Starting soon"
+every = "10m"
+command = "uv run tools/cal.py upcoming --within 15m"
+notify_on_output = true
+enabled = false

@@ -1,0 +1,143 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""Tests for bili_common (no network): uv run tools/test_bili_common.py"""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+import urllib.parse
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bili_common as bc  # noqa: E402
+
+
+class FakeResp(io.BytesIO):
+    def __init__(self, body: bytes):
+        super().__init__(body)
+        self.headers = {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def opener_for(answers: dict):
+    """An opener answering by URL path; records the requests."""
+    calls = []
+
+    def open_(req, timeout=0):
+        calls.append(req)
+        path = urllib.parse.urlsplit(req.full_url).path
+        return FakeResp(json.dumps(answers[path]).encode())
+
+    open_.calls = calls
+    return open_
+
+
+class TestWbi(unittest.TestCase):
+    def test_known_vector(self):
+        # The worked example in bilibili-API-collect's wbi.md.
+        signed = bc.sign_wbi({"foo": "114", "bar": "514", "zab": 1919810}, "7cd084941338484aae1ad9425b84077c", "4932caff0ff746eab6f01bf08b70ac45", now=1702204169)
+        self.assertEqual(signed["wts"], "1702204169")
+        self.assertEqual(signed["w_rid"], "8f6f2b5b3d485fe1886cec6a0be8c5d4")
+
+    def test_strips_reserved_and_quotes_spaces(self):
+        a = bc.sign_wbi({"keyword": "a b(c)!"}, "x" * 32, "y" * 32, now=1)
+        self.assertEqual(a["keyword"], "a bc")
+        self.assertEqual(len(a["w_rid"]), 32)
+
+    def test_key_from_url(self):
+        self.assertEqual(bc.key_from_url("https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png"), "7cd084941338484aae1ad9425b84077c")
+
+
+class TestCookies(unittest.TestCase):
+    def write(self, data, mode=0o600):
+        d = tempfile.mkdtemp()
+        p = Path(d) / "c.json"
+        p.write_text(json.dumps(data))
+        os.chmod(p, mode)
+        return p
+
+    def test_reads_biliup_file(self):
+        p = self.write({"cookie_info": {"cookies": [{"name": "SESSDATA", "value": "s"}, {"name": "bili_jct", "value": "j"}]}})
+        self.assertEqual(bc.read_cookies(p), {"SESSDATA": "s", "bili_jct": "j"})
+
+    def test_missing(self):
+        with self.assertRaisesRegex(bc.BiliError, "登录"):
+            bc.read_cookies(Path("/nonexistent/c.json"))
+
+    @unittest.skipIf(os.name == "nt", "posix modes")
+    def test_refuses_open_file(self):
+        p = self.write({"cookie_info": {"cookies": [{"name": "SESSDATA", "value": "s"}]}}, 0o644)
+        with self.assertRaisesRegex(bc.BiliError, "chmod 600"):
+            bc.read_cookies(p)
+
+    def test_not_biliup_file_does_not_leak(self):
+        p = self.write({"something": "secretvalue"})
+        with self.assertRaises(bc.BiliError) as cm:
+            bc.read_cookies(p)
+        self.assertNotIn("secretvalue", str(cm.exception))
+
+    def test_cookie_path(self):
+        self.assertEqual(bc.cookie_path({"cookie_file": "x.json"}, Path("/s")), Path("/s/x.json"))
+        self.assertEqual(bc.cookie_path({"cookie_file": "/abs/x.json"}), Path("/abs/x.json"))
+
+
+class TestClient(unittest.TestCase):
+    def test_codes(self):
+        bc.check_code({"code": 0, "data": {}})
+        for code, pat in ((-101, "登录已失效"), (-352, "风控"), (-400, "-400")):
+            with self.assertRaisesRegex(bc.BiliError, pat):
+                bc.check_code({"code": code, "message": "x"})
+        with self.assertRaisesRegex(bc.BiliError, "v_voucher"):
+            bc.check_code({"code": 0, "data": {"v_voucher": "v"}})
+
+    def test_paces_and_sends_cookies(self):
+        sleeps = []
+        clock = iter([0.0, 0.1, 0.2, 0.3])
+        op = opener_for({"/x": {"code": 0, "data": 1}})
+        c = bc.Client({"SESSDATA": "s"}, opener=op, sleep=sleeps.append, clock=lambda: next(clock))
+        c.get_json("https://api.bilibili.com/x", {"a": 1})
+        c.get_json("https://api.bilibili.com/x")
+        self.assertEqual(len(sleeps), 1)
+        self.assertAlmostEqual(sleeps[0], bc.MIN_GAP - 0.1)
+        self.assertEqual(op.calls[0].get_header("Cookie"), "SESSDATA=s")
+        self.assertIn("a=1", op.calls[0].full_url)
+
+    def test_buvid_and_wbi(self):
+        op = opener_for({
+            "/x/frontend/finger/spi": {"code": 0, "data": {"b_3": "B3", "b_4": "B4"}},
+            "/x/web-interface/nav": {"code": -101, "data": {"wbi_img": {"img_url": "https://h/a/" + "k" * 32 + ".png", "sub_url": "https://h/a/" + "m" * 32 + ".png"}}},
+            "/s": {"code": 0, "data": {"ok": 1}},
+        })
+        c = bc.Client(opener=op, sleep=lambda s: None)
+        c.ensure_buvid()
+        self.assertEqual(c.cookies["buvid3"], "B3")
+        c.get_wbi("https://api.bilibili.com/s", {"q": "x"})
+        self.assertIn("w_rid=", op.calls[-1].full_url)
+        self.assertIn("buvid3=B3", op.calls[-1].get_header("Cookie"))
+
+
+class TestFormat(unittest.TestCase):
+    def test_helpers(self):
+        self.assertEqual(bc.strip_em('<em class="keyword">Godot</em> &amp; AI'), "Godot & AI")
+        self.assertEqual(bc.fmt_num(12345), "1.2万")
+        self.assertEqual(bc.fmt_num(None), "-")
+        self.assertEqual(bc.fmt_delta(3), "+3")
+        self.assertEqual(bc.fmt_delta(0), "0")
+        self.assertEqual(bc.fmt_delta(-2), "-2")
+
+
+if __name__ == "__main__":
+    unittest.main()

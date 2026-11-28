@@ -1,0 +1,39 @@
+# Code Reviewer: settings Agent Workbench reads. After editing, run
+# `agent-workbench assistant reload` (or Reload assistants in Moss's menu).
+name = "Code Reviewer"
+agent = "claude"
+icon = "review"
+# Every batch of review requests is a new session (a topic).
+sessions = "per-task"
+memory = "state"
+# What the page shows about it (its home card): one line on what it does,
+# what it can do, and requests to try. Keep them true when the procedure
+# changes.
+description = "处理 GitHub 上等你 review 的 PR：记录、经你同意后审查，批准后才发布。"
+capabilities = ["每 30 分钟查找请你或你团队 review、以及仍需 review 的 PR", "经你同意后用子 agent 只读审查代码", "审查意见经你批准后才发到 GitHub", "维护待审查队列"]
+examples = ["有哪些 PR 等我 review？", "审查 owner/repo#123", "跳过 #45"]
+# What it needs from you; setup asks for it, one step at a time.
+requires = ["GitHub：已登录的 gh 命令行（gh auth login），或 GitHub MCP 服务器", "可选：Linear MCP 服务器或 API key，用于把 PR 关联到工单"]
+# false until its setup is done: the page offers to set it up.
+ready = false
+
+[options.claude]
+model = "opus"
+effort = "high"
+
+# Asks GitHub for pull requests that request your review. Only when there
+# are new ones (or new commits on one) does it start a session, which
+# records them and asks you before reviewing anything. Not background:
+# that session needs your answers.
+
+[options.codex]
+model = "gpt-6.2-sol"
+effort = "high"
+
+[[routines]]
+name = "Check review requests"
+every = "30m"
+command = "uv run tools/prs.py"
+message = "These pull requests ask for my review. Record them in state/reviews.md and ask me whether to review them, as AGENTS.md says."
+# Off until it is set up (AGENTS.md, Setting up).
+enabled = false

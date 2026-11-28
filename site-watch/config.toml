@@ -1,0 +1,18 @@
+# Settings for tools/check.py. No secrets here.
+
+# Seconds to wait for a site to connect or answer (per step, not in total).
+# Sites are checked several at once, so hanging sites do not add up.
+timeout = 15
+
+# One [[sites]] table per site. Only url is required:
+#   url      = "https://..."  address to fetch (http or https); redirects are followed
+#   expect   = 200            status the final answer must have (default 200)
+#   contains = "Welcome"      text the page must contain (optional)
+#   tls_days = 14             warn this many days before the certificate expires (default 14)
+# Other keys are rejected, so a typo shows up as a config error.
+#
+# [[sites]]
+# url = "https://example.com/"
+# expect = 200
+# contains = "Welcome"
+# tls_days = 14

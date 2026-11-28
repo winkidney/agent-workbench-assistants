@@ -1,0 +1,3 @@
+# The scripts' bookkeeping and the requests waiting to be posted: never committed.
+raw/
+__pycache__/

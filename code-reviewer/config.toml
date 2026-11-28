@@ -1,0 +1,21 @@
+# What tools/prs.py looks at. It asks GitHub (through `gh`, signed in as
+# you) for open pull requests that request your review, directly or through
+# a team you are in (and, with review_required, ones that still need an
+# approving review though nobody was named). No secrets here: gh keeps its own sign-in.
+#
+# Only pull requests in these repositories ("owner/name") or owned by these
+# users or orgs; a pull request matching either list counts. Both empty: all.
+repos = []
+owners = []
+# Leave out: repositories ("owner/name"), owners ("owner") or pull request
+# links ("https://github.com/owner/name/pull/123").
+ignore = []
+# Leave out pull requests by author and/or title prefix; every field given
+# must match. Release PRs from the release bot are always skipped.
+ignore_prs = []
+# Also list open pull requests in these owners/repos that still need an
+# approving review (branch protection: "Review required") though no person or
+# team was asked, except your own. Needs owners or repos above.
+review_required = true
+# List draft pull requests too (false: only once they are ready for review).
+drafts = false

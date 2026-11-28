@@ -1,0 +1,37 @@
+# 站点巡检: settings Agent Workbench reads. After editing, run
+# `agent-workbench assistant reload` (or Reload assistants in Moss's menu).
+name = "站点巡检"
+agent = "claude"
+icon = "globe"
+enabled = false
+sessions = "per-task"
+memory = "state"
+# What the page shows about it (its home card): one line on what it does,
+# what it can do, and requests to try. Keep them true when the procedure
+# changes.
+description = "每 15 分钟检查你的网站，只在宕机、恢复或证书快到期时通知你。"
+capabilities = ["检查状态码和关键内容", "提前提醒证书到期", "巡检不消耗 AI，只在变化时通知", "帮你排查为什么宕机"]
+examples = ["我的网站都正常吗？", "也监控 https://example.com", "为什么 X 打不开？"]
+# What it needs from you; setup asks for it, one step at a time.
+requires = ["要监控的网址列表；不需要任何凭据"]
+# false until its setup is done: the page offers to set it up.
+ready = false
+
+[options.claude]
+model = "opus"
+effort = "high"
+
+# Only a script: no agent runs. It prints only when a site's state changes,
+# and printing notifies you.
+
+[options.codex]
+model = "gpt-6.2-sol"
+effort = "high"
+
+[[routines]]
+name = "Check sites"
+every = "15m"
+command = "uv run tools/check.py"
+notify_on_output = true
+# Off until it is set up (AGENTS.md, Setting up).
+enabled = false
