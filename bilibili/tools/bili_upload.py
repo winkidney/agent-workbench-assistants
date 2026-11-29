@@ -11,6 +11,7 @@
 
 A draft is a TOML file (see examples/draft.toml): title, files, desc, tags,
 tid, tid_v2, copyright, source, cover, dtime ("YYYY-MM-DD HH:MM"), dynamic,
+mission_id (the numeric id of a bilibili activity to take part in),
 ai_declaration (the user's choice; biliup cannot set it, so `submit` reminds).
 `submit` refuses a draft whose status is already "submitted", runs
 `biliup upload`, and writes status = "submitted" and the BV number back into
@@ -100,6 +101,9 @@ def validate(d: dict, base: Path, now: float | None = None) -> list[str]:
         errs.append("ai_declaration 只能是 true 或 false（每次问用户，默认 false）")
     if "tid_v2" in d and (not isinstance(d["tid_v2"], int) or d["tid_v2"] <= 0):
         errs.append("tid_v2 应为正整数，或删掉这一行")
+    # 0 or missing means no activity; anything else must be the activity's numeric id.
+    if d.get("mission_id") and (not isinstance(d["mission_id"], int) or d["mission_id"] < 0):
+        errs.append("mission_id 应为活动的数字 id，不参加活动就填 0 或删掉")
     cr = d.get("copyright", 1)
     if cr not in (1, 2):
         errs.append("copyright 只能是 1（自制）或 2（转载）")
@@ -144,6 +148,8 @@ def build_command(d: dict, base: Path, biliup: str, cookies: Path) -> list[str]:
         cmd += ["--cover", str(resolve(d["cover"], base))]
     if str(d.get("dtime", "")).strip():
         cmd += ["--dtime", str(int(parse_dtime(str(d["dtime"]))))]
+    if d.get("mission_id"):
+        cmd += ["--mission-id", str(d["mission_id"])]
     if str(d.get("dynamic", "")).strip():
         cmd += ["--dynamic", str(d["dynamic"]).strip()]
     cmd += [str(resolve(f, base)) for f in d["files"]]

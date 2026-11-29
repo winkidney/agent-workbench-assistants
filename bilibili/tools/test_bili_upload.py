@@ -74,8 +74,9 @@ class TestValidate(Base):
 
 class TestCommand(Base):
     def test_build(self):
-        d = self.draft(cover="c.jpg", tid_v2=2096, dtime="2026-11-28 20:00", dynamic="新视频", copyright=2, source="https://s")
+        d = self.draft(cover="c.jpg", tid_v2=2096, dtime="2026-11-28 20:00", dynamic="新视频", copyright=2, source="https://s", mission_id=1234567)
         cmd = bu.build_command(d, self.dir, "/bin/biliup", Path("/sec/c.json"))
+        self.assertEqual(cmd[cmd.index("--mission-id") + 1], "1234567")
         self.assertEqual(cmd[:4], ["/bin/biliup", "-u", "/sec/c.json", "upload"])
         self.assertEqual(cmd[cmd.index("--tag") + 1], "Godot,游戏开发")
         self.assertEqual(cmd[cmd.index("--tid-v2") + 1], "2096")
@@ -86,8 +87,14 @@ class TestCommand(Base):
 
     def test_minimal_has_no_optional_flags(self):
         cmd = bu.build_command(self.draft(), self.dir, "b", Path("c"))
-        for flag in ("--cover", "--dtime", "--source", "--tid-v2", "--dynamic"):
+        for flag in ("--cover", "--dtime", "--source", "--tid-v2", "--dynamic", "--mission-id"):
             self.assertNotIn(flag, cmd)
+        self.assertNotIn("--mission-id", bu.build_command(self.draft(mission_id=0), self.dir, "b", Path("c")))
+
+    def test_mission_id(self):
+        self.assertEqual(bu.validate(self.draft(mission_id=1234567), self.dir, NOW), [])
+        self.assertEqual(bu.validate(self.draft(mission_id=0), self.dir, NOW), [])
+        self.assertTrue(any("mission_id" in e for e in bu.validate(self.draft(mission_id="1234567"), self.dir, NOW)))
 
     def test_mark_submitted_keeps_toml_valid(self):
         p = self.dir / "d.toml"

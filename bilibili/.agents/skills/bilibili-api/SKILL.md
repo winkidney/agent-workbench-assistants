@@ -46,12 +46,13 @@ Researched on 2026-11-27.
 
 ```
 biliup -u <cookies> upload --title T --desc D --tag "a,b" --tid N [--tid-v2 N] [--cover img] \
-  [--copyright 1|2 --source URL] [--dtime <unix ts>] [--dynamic TEXT] [-l line] [--limit 3] file1 [file2 …]
+  [--copyright 1|2 --source URL] [--dtime <unix ts>] [--mission-id N] [--dynamic TEXT] [-l line] [--limit 3] file1 [file2 …]
 ```
 
 - **Parts:** several files make a multi-part video; each part is titled with its file name.
 - **`--tid`:** an old partition id, default 171 (电子竞技), so always pass it.
 - **`--tid-v2`:** optional.
+- **`--mission-id`:** takes part in an activity (the draft's `mission_id`; an activity's id is in `x/activity/subject/info?sid=`). Untested on a real upload yet: after the first one, check `data.archive.mission_id` in `x/vupre/web/archive/view`, or the creator centre, and pick the activity there if it is missing.
 - **`--dtime`:** more than 4 hours ahead (biliup's check); bilibili allows up to about 15 days ahead.
 - **`--submit app|web`:** default app.
 - **Not covered:** the AI-content declaration has no flag. The user ticks it in the creator centre.

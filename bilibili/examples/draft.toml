@@ -21,6 +21,9 @@ tags = ["Godot", "Godot4", "游戏开发", "独立游戏", "GDScript", "平台�
 ai_declaration = false
 # Optional scheduled publishing, local time, 4 hours to 15 days ahead.
 dtime = ""
+# Optional: a bilibili activity to take part in (its mission_id), 0 for none.
+# Find it on the activity page or via x/activity/subject/info; it ends on a date.
+mission_id = 0
 # Optional text for the space dynamic.
 dynamic = ""
 desc = """
