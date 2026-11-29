@@ -24,7 +24,7 @@
 
 ## 快速开始
 
-**前提：** 已安装 [Agent Workbench](https://github.com/winkidney/agent-workbench) v0.7.34 或更新版本并设置好助手；[Claude Code](https://docs.anthropic.com/en/docs/claude-code) 或 [Codex](https://github.com/openai/codex) 至少一个已登录；脚本需要 [uv](https://docs.astral.sh/uv/)。
+**前提：** 已安装 [Agent Workbench](https://github.com/winkidney/agent-workbench) v0.7.35 或更新版本并设置好助手；[Claude Code](https://docs.anthropic.com/en/docs/claude-code) 或 [Codex](https://github.com/openai/codex) 至少一个已登录；脚本需要 [uv](https://docs.astral.sh/uv/)。
 
 1. 在 Agent Workbench 打开 **Settings → Assistants → Add from a catalog**，点 **Browse**。这个目录是默认的。
 2. 挑一个助手，选好文件夹名和 agent，点 **Install**。
