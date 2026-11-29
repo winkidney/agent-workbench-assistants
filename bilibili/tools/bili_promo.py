@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from datetime import datetime
@@ -40,7 +41,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bili_common import BiliError, Client, cookie_path, load_config, read_cookies  # noqa: E402
-from bili_comments import REPLY_ADD, BV_RE, check_reply, fold_state, has_link, is_risk, load_json, save_json, visitor  # noqa: E402
+from bili_comments import REPLY_ADD, check_reply, fold_state, has_link, is_risk, load_json, save_json, visitor  # noqa: E402
+
+# Defined here: bili_comments no longer exports it.
+BV_RE = re.compile(r"BV[0-9A-Za-z]{10}")
 
 VIEW = "https://api.bilibili.com/x/web-interface/view"
 REPLIES = "https://api.bilibili.com/x/v2/reply"
