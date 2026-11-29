@@ -16,10 +16,12 @@ visitor right after `send` (visibility: 正常 / 折叠 / 隐藏 / 看不到), a
 more by the next `inbox` on a later day (within RECHECK_DAYS); `inbox` prints
 the ones not shown normally.
 
-fetch reads the message centre's "回复我的" feed (comments on the user's
-videos and dynamics, and replies to the user's own comments), skips the
+fetch reads the creator centre's comment list (评论管理: every comment on
+every one of the user's videos, threads included, newest first), skips the
 user's own, and prints each new one with its context (the thread's first
-comment, the comment it answers, the video's description). It records them
+comment, the comment it answers, the video's description). It replaced the
+message centre's "回复我的" feed, which merges several comments on one video
+into one item and so dropped all but the latest (found 2026-11-29). Comments on dynamics are not in this list. It records them
 in raw/comments/index.json, which is where `send` takes each reply's target
 from (oid, type, root, parent): the replies file only names the comment by
 rpid. The first run looks back FIRST_DAYS days. Nothing new: prints nothing.
@@ -30,13 +32,11 @@ Nothing new and nothing waiting: prints nothing, so the routine opens no
 session; otherwise one session triages and then asks for approval.
 
 check looks, for each item in state/replies/FILE.json with need_reply and
-status "pending", for the user's own answer to it in its thread (a reply by
-the user whose parent is that comment, e.g. sent from the app). It sets
-status "replied" with my_reply and replied_at, so the cards skip it. Items
-that need no reply are not looked up. One request per thread (more pages for
-long threads). A thread that answers with another error (e.g. the comment
-was deleted) is skipped and the rest are still checked; at the first
-risk-control answer it stops and keeps what it found.
+status "pending", for the user's own answer to it (a reply by the user whose
+parent is that comment, e.g. sent from the app) in the same comment list,
+paging back to the oldest such comment. It sets status "replied" with
+my_reply and replied_at, so the cards skip it. Items that need no reply are
+not looked up. At an error it stops and keeps what it found.
 
 send posts, one every SEND_GAP seconds and at most SEND_MAX per run, the
 items whose status is "approved" and that have a `reply`; it sets status to
@@ -64,7 +64,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bili_common import HERE, RAW, BiliError, Client, cookie_path, load_config, read_cookies  # noqa: E402
 
-FEED = "https://api.bilibili.com/x/msgfeed/reply"
+UP_LIST = "https://api.bilibili.com/x/v2/reply/up/fulllist"
 REPLY_ADD = "https://api.bilibili.com/x/v2/reply/add"
 REPLY_LIKE = "https://api.bilibili.com/x/v2/reply/action"
 THREAD = "https://api.bilibili.com/x/v2/reply/reply"
@@ -73,6 +73,7 @@ REPLIES = HERE / "state" / "replies"
 VOICE = HERE / "state" / "reply-voice.md"
 FIRST_DAYS = 3
 MAX_PAGES = 15
+UP_PS = 50
 THREAD_PS = 20
 THREAD_PAGES = 5
 SEND_GAP = 5.0
@@ -80,7 +81,6 @@ SEND_MAX = 30
 LIKE_MAX = 30
 REPLY_MAX = 1000
 VOICE_KEEP = 60
-BV_RE = re.compile(r"BV[0-9A-Za-z]{10}")
 KIND = {1: "视频", 11: "图文动态", 12: "专栏", 17: "动态"}
 # A link to another site (netdisk, GitHub…): comments with one get folded or
 # hidden more often, so each is looked at as a signed-out visitor sees it.
@@ -88,61 +88,72 @@ LINK_RE = re.compile(r"https?://|www\.|\b[\w-]+\.(?:com|cn|net|org|io|me|cc|tv)(
 RECHECK_DAYS = 3
 
 
-def parse_item(it: dict) -> dict:
-    i = it.get("item") or {}
-    u = it.get("user") or {}
-    m = BV_RE.search(i.get("uri") or "")
-    root = i.get("root_id") or 0
+def message(r: dict | None) -> str:
+    return ((r or {}).get("content") or {}).get("message") or ""
+
+
+def parse_item(r: dict, me: int | None = None) -> dict:
+    """One comment of the creator centre's list, in the shape the index keeps
+    (`send` takes oid, type, root, parent from it)."""
+    m = r.get("member") or {}
+    root, pinfo, rinfo = r.get("root") or 0, r.get("parent_info") or {}, r.get("root_info") or {}
+    bvid = r.get("bvid") or ""
     return {
-        "rpid": i.get("source_id"),
-        "oid": i.get("subject_id"),
-        "type": i.get("business_id") or 1,
-        "root": root or i.get("source_id"),
-        "parent": i.get("source_id"),
-        "is_reply_to_me": bool(i.get("target_id")) and i.get("type") == "reply",
-        "kind": KIND.get(i.get("business_id"), i.get("business") or ""),
-        "title": i.get("title") or "",
-        "bvid": m.group(0) if m else "",
-        "uri": i.get("uri") or "",
-        "user": u.get("nickname") or "",
-        "mid": u.get("mid"),
-        "fans": u.get("fans"),
-        "time": it.get("reply_time") or 0,
-        "text": i.get("source_content") or "",
-        "root_text": i.get("root_reply_content") or "",
-        "target_text": i.get("target_reply_content") or "",
-        "no_reply": bool(i.get("hide_reply_button")),
-        "feed_id": it.get("id"),
+        "rpid": r.get("rpid"),
+        "oid": r.get("oid"),
+        "type": r.get("type") or 1,
+        "root": root or r.get("rpid"),
+        "parent": r.get("rpid"),
+        "is_reply_to_me": bool(root) and bool(me) and int(pinfo.get("mid") or 0) == me,
+        "kind": KIND.get(r.get("type") or 1, ""),
+        "title": r.get("title") or "",
+        "bvid": bvid,
+        "uri": f"https://www.bilibili.com/video/{bvid}" if bvid else "",
+        "user": m.get("uname") or "",
+        "mid": int(m.get("mid") or 0) or None,
+        # The list carries no follower count (the old feed's was always 0).
+        "fans": None,
+        "time": r.get("ctime") or 0,
+        "text": message(r),
+        "root_text": message(rinfo) if root else "",
+        "target_text": message(pinfo) if root else "",
+        "no_reply": False,
     }
 
 
-def fetch_new(client: Client, me: int | None, since: float, seen: set) -> list[dict]:
-    """Feed items newer than `since` and not seen, oldest first."""
-    out: list[dict] = []
-    params: dict = {}
-    for _ in range(MAX_PAGES):
-        d = client.get_json(FEED, params or None, referer="https://message.bilibili.com/").get("data") or {}
-        items = d.get("items") or []
-        stop = False
-        for it in items:
-            c = parse_item(it)
-            if c["time"] < since:
-                stop = True
-                break
-            if c["rpid"] in seen or (me and c["mid"] == me):
-                continue
-            out.append(c)
-        cur = d.get("cursor") or {}
-        if stop or not items or cur.get("is_end"):
-            break
-        params = {"id": cur.get("id"), "reply_time": cur.get("time")}
-    return sorted(out, key=lambda c: c["time"])
+def up_list(client: Client, since: float, out: list[dict]) -> bool:
+    """Append to `out` the creator centre's comments newer than `since`,
+    newest first, page by page: what was appended stays in `out` when a later
+    page raises. False when it stopped at MAX_PAGES × UP_PS before reaching
+    `since`."""
+    for pn in range(1, MAX_PAGES + 1):
+        d = client.get_json(UP_LIST, {"order": 1, "filter": -1, "type": 1, "bvid": "", "pn": pn, "ps": UP_PS, "charge_plus_filter": "false"},
+                            referer="https://member.bilibili.com/").get("data") or {}
+        items = d.get("list") or []
+        for r in items:
+            if (r.get("ctime") or 0) < since:
+                return True
+            out.append(r)
+        total = (d.get("page") or {}).get("total")
+        # A missing total is not the end: only a short page or the total is.
+        if len(items) < UP_PS or (total and pn * UP_PS >= total):
+            return True
+    return False
+
+
+def fetch_new(client: Client, me: int | None, since: float, seen: set) -> tuple[list[dict], bool]:
+    """Comments newer than `since`, not seen and not the user's own, oldest
+    first; and whether the list reached back to `since`."""
+    raw: list[dict] = []
+    complete = up_list(client, since, raw)
+    # Paging by number: a comment arriving mid-way pushes the last one of a
+    # page onto the next, so the same rpid can come twice.
+    out = {c["rpid"]: c for c in (parse_item(r, me) for r in raw) if c["rpid"] not in seen and not (me and c["mid"] == me)}
+    return sorted(out.values(), key=lambda c: c["time"]), complete
 
 
 def videos(client: Client, comments: list[dict]) -> dict[str, dict]:
-    """Title and description of each video commented on. The feed's own
-    `title` is the video's only for top-level comments; for a reply it is
-    the comment being answered."""
+    """Description (and title, when the list has none) of each video commented on."""
     out = {}
     for bvid in {c["bvid"] for c in comments if c["bvid"]}:
         try:
@@ -163,7 +174,8 @@ def render(comments: list[dict], vids: dict[str, dict]) -> str:
     shown = set()
     for c in comments:
         when = datetime.fromtimestamp(c["time"]).strftime("%m-%d %H:%M")
-        lines.append(f"\n### rpid {c['rpid']} · {c['kind']}《{clip(c['title'], 40)}》{c['bvid']} · {c['user']}（粉丝 {c['fans']}）· {when}")
+        fans = f"（粉丝 {c['fans']}）" if c.get("fans") is not None else ""
+        lines.append(f"\n### rpid {c['rpid']} · {c['kind']}《{clip(c['title'], 40)}》{c['bvid']} · {c['user']}{fans} · {when}")
         desc = vids.get(c["bvid"], {}).get("desc")
         if c["bvid"] and c["bvid"] not in shown and desc:
             lines.append(f"视频简介：{clip(desc, 300)}")
@@ -196,14 +208,12 @@ def cmd_fetch(client: Client, me: int | None, now: float, folder: Path = COMMENT
     state = load_json(folder / "state.json", {})
     since = state.get("since") or now - FIRST_DAYS * 86400
     index = load_json(folder / "index.json", {})
-    new = fetch_new(client, me, since - 60, set(int(k) for k in index))
+    new, complete = fetch_new(client, me, since - 60, set(int(k) for k in index))
     if new:
         vids = videos(client, new)
         for c in new:
-            if vids.get(c["bvid"], {}).get("title"):
+            if not c["title"] and vids.get(c["bvid"], {}).get("title"):
                 c["title"] = vids[c["bvid"]]["title"]
-            elif c["type"] == 1 and c["target_text"]:
-                c["title"] = ""
             index[str(c["rpid"])] = c
         # Keep the index to the last 3000 comments.
         if len(index) > 3000:
@@ -212,7 +222,13 @@ def cmd_fetch(client: Client, me: int | None, now: float, folder: Path = COMMENT
         save_json(folder / f"{datetime.fromtimestamp(now).strftime('%Y-%m-%d-%H%M')}.json", new)
     state["since"] = max([since] + [c["time"] for c in new])
     save_json(folder / "state.json", state)
-    return render(new, vids) if new else ""
+    if not new:
+        return ""
+    text = render(new, vids)
+    if not complete:
+        oldest = datetime.fromtimestamp(new[0]["time"]).strftime("%m-%d %H:%M")
+        text += f"\n\n（评论太多，只取了最近 {MAX_PAGES * UP_PS} 条；{oldest} 之前、上次运行之后的评论没有取到，请到创作中心评论管理看）"
+    return text
 
 
 def cmd_pending(folder: Path = REPLIES) -> str:
@@ -342,59 +358,37 @@ def is_risk(msg: str) -> bool:
     return "风控" in msg or "验证码" in msg or "12015" in msg
 
 
-def my_answers(client: Client, target: dict, me: int, out: dict[int, dict]) -> None:
-    """Collect into `out` the user's replies in the comment's thread, keyed by
-    the comment they answer. Filled page by page, so what was found before an
-    error is kept."""
-    for pn in range(1, THREAD_PAGES + 1):
-        d = client.get_json(THREAD, {"oid": target["oid"], "type": target["type"], "root": target["root"], "ps": THREAD_PS, "pn": pn},
-                            referer=target.get("uri") or "https://www.bilibili.com/").get("data") or {}
-        replies = d.get("replies") or []
-        for r in replies:
-            if r.get("mid") == me and r.get("parent") not in out:
-                out[r.get("parent")] = r
-        if len(replies) < THREAD_PS or pn * THREAD_PS >= ((d.get("page") or {}).get("count") or 0):
-            break
-
-
 def cmd_check(client: Client, me: int, path: Path, index: dict) -> str:
     data = load_json(path, None)
     if not data:
         raise BiliError(f"读不到 {path}")
     todo = [i for i in data.get("items", []) if i.get("need_reply") and i.get("status") == "pending"]
-    threads: dict[tuple, dict] = {}
-    found, errors, stopped = [], [], ""
-    for item in todo:
-        target = index.get(str(item.get("rpid")))
-        if not target:
-            continue
-        key = (target["oid"], target["type"], target["root"])
-        if key not in threads:
-            threads[key] = {}
-            try:
-                my_answers(client, target, me, threads[key])
-            except BiliError as e:
-                if is_risk(str(e)):
-                    stopped = str(e)
-                else:
-                    errors.append(f"@{item.get('user', '')}：{e}")
-        # The index's rpid comes from the feed (an int, like the API's parent),
-        # whatever type the triage wrote into the replies file.
-        r = threads[key].get(target["rpid"])
-        if r:
-            item.update(status="replied", my_reply=((r.get("content") or {}).get("message") or "").strip(),
-                        replied_at=datetime.fromtimestamp(r.get("ctime") or 0).strftime("%Y-%m-%d %H:%M"))
-            found.append(item)
-        if stopped:
-            break
+    # The index's rpid is an int, like the API's parent, whatever type the
+    # triage wrote into the replies file.
+    wanted = {int(i["rpid"]): i for i in todo if str(i.get("rpid", "")).isdigit()}
+    # Comments no longer in the index have no time: they do not move `since`
+    # back (and are only found while the list reaches them); none known, a week.
+    since = min((t for r in wanted if (t := index.get(str(r), {}).get("time"))), default=time.time() - 7 * 86400)
+    found, stopped, rows, complete = [], "", [], True
+    if wanted:
+        try:
+            complete = up_list(client, since, rows)
+        except BiliError as e:
+            stopped = str(e)
+        for r in rows:
+            item = wanted.get(r.get("parent"))
+            if item and int((r.get("member") or {}).get("mid") or 0) == me and item.get("status") == "pending":
+                item.update(status="replied", my_reply=message(r).strip(),
+                            replied_at=datetime.fromtimestamp(r.get("ctime") or 0).strftime("%Y-%m-%d %H:%M"))
+                found.append(item)
     if found:
         save_json(path, data)
     out = f"建议回复 {len(todo)} 条，其中 {len(found)} 条你已经回过（已标为 replied）"
     out += "".join(f"\n- @{i.get('user', '')}：{clip(i.get('text', ''), 30)} → {clip(i['my_reply'], 40)}" for i in found)
-    if errors:
-        out += f"\n{len(errors)} 个楼没查成，照常出卡片：" + "；".join(errors)
     if stopped:
-        out += f"\n（中途停止：{stopped}；剩下的没检查）"
+        out += f"\n（中途停止：{stopped}；没查完的照常出卡片）"
+    elif not complete:
+        out += f"\n（只查了最近 {MAX_PAGES * UP_PS} 条评论，更早的没查到；出卡片前留意是不是已经在 App 里回过）"
     return out
 
 

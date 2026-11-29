@@ -21,11 +21,17 @@ from bili_common import BiliError  # noqa: E402
 NOW = 1_800_000_000
 
 
-def feed_item(rpid, t, mid=5, root=0, target=0, text="怎么下载？", kind="reply"):
-    return {"id": rpid * 10, "reply_time": t, "user": {"mid": mid, "nickname": f"u{mid}", "fans": 3},
-            "item": {"source_id": rpid, "subject_id": 999, "business_id": 1, "root_id": root, "target_id": target, "type": kind,
-                     "title": "示例视频", "uri": "https://www.bilibili.com/video/BV1xx411c7mD", "source_content": text,
-                     "root_reply_content": "楼主" if root else "", "target_reply_content": "我的评论" if target else "", "hide_reply_button": False}}
+def up_item(rpid, t, mid=5, root=0, parent=0, text="怎么下载？", parent_mid=42):
+    """One comment as the creator centre's list gives it (mid is a string there)."""
+    info = lambda r, m, msg: {"rpid": r, "mid": m, "content": {"message": msg}}
+    return {"rpid": rpid, "oid": 999, "type": 1, "root": root, "parent": parent or root, "ctime": t, "bvid": "BV1xx411c7mD",
+            "title": "Godot 粒子重制", "member": {"mid": str(mid), "uname": f"u{mid}"}, "content": {"message": text},
+            "root_info": info(root, 7, "楼主") if root else None,
+            "parent_info": info(parent or root, parent_mid, "我的评论") if root else None}
+
+
+def feed_item(rpid, t, mid=5, root=0, target=0, text="怎么下载？"):
+    return up_item(rpid, t, mid, root, target, text)
 
 
 class FakeClient:
@@ -39,11 +45,14 @@ class FakeClient:
         self.posts = []
 
     def get_json(self, url, params=None, **kw):
-        if url == bm.FEED:
+        if url == bm.UP_LIST:
             self.feed_calls.append(params)
-            i = len(self.feed_calls) - 1
+            i = params["pn"] - 1
             items = self.pages[i] if i < len(self.pages) else []
-            return {"data": {"items": items, "cursor": {"is_end": i >= len(self.pages) - 1, "id": 1, "time": 1}}}
+            if isinstance(items, Exception):
+                raise items
+            total = 10**6 if i < len(self.pages) - 1 else (params["pn"] - 1) * params["ps"] + len(items)
+            return {"data": {"list": items, "page": {"num": params["pn"], "size": params["ps"], "total": total}}}
         if url == bm.THREAD:
             self.thread_calls.append(params)
             res = self.threads.get(params["root"])
@@ -65,18 +74,44 @@ class TestParse(unittest.TestCase):
         self.assertEqual((c["rpid"], c["oid"], c["type"], c["root"], c["parent"], c["bvid"]), (7, 999, 1, 7, 7, "BV1xx411c7mD"))
 
     def test_reply_in_thread_keeps_root(self):
-        c = bm.parse_item(feed_item(8, NOW, root=3, target=4))
-        self.assertEqual((c["root"], c["parent"], c["is_reply_to_me"]), (3, 8, True))
+        c = bm.parse_item(feed_item(8, NOW, root=3, target=4), me=42)
+        self.assertEqual((c["root"], c["parent"], c["is_reply_to_me"], c["mid"]), (3, 8, True, 5))
+        self.assertEqual((c["root_text"], c["target_text"], c["title"]), ("楼主", "我的评论", "Godot 粒子重制"))
 
 
 class TestFetch(unittest.TestCase):
     def test_new_only_skips_own_and_seen_and_old(self):
-        page1 = [feed_item(5, NOW - 10), feed_item(4, NOW - 20, mid=42), feed_item(3, NOW - 30)]
-        page2 = [feed_item(2, NOW - 40), feed_item(1, NOW - 5000)]
-        c = FakeClient([page1, page2])
-        got = bm.fetch_new(c, 42, NOW - 1000, {3})
+        orig, bm.UP_PS = bm.UP_PS, 3
+        try:
+            page1 = [feed_item(5, NOW - 10), feed_item(4, NOW - 20, mid=42), feed_item(3, NOW - 30)]
+            page2 = [feed_item(2, NOW - 40), feed_item(1, NOW - 5000), feed_item(0, NOW - 6000)]
+            c = FakeClient([page1, page2, [feed_item(9, NOW - 7000)]])
+            got, complete = bm.fetch_new(c, 42, NOW - 1000, {3})
+        finally:
+            bm.UP_PS = orig
         self.assertEqual([x["rpid"] for x in got], [2, 5])
-        self.assertEqual(c.feed_calls[1], {"id": 1, "reply_time": 1})
+        self.assertTrue(complete)
+
+    def test_same_comment_on_two_pages_counts_once(self):
+        orig, bm.UP_PS = bm.UP_PS, 2
+        try:
+            c = FakeClient([[feed_item(5, NOW - 10), feed_item(4, NOW - 20)], [feed_item(4, NOW - 20), feed_item(1, NOW - 5000)]])
+            got, _ = bm.fetch_new(c, 42, NOW - 1000, set())
+        finally:
+            bm.UP_PS = orig
+        self.assertEqual([x["rpid"] for x in got], [4, 5])
+        self.assertEqual([p["pn"] for p in c.feed_calls], [1, 2])  # stops at the first old comment
+
+    def test_cmd_fetch_says_when_the_list_was_cut_short(self):
+        orig = bm.UP_PS, bm.MAX_PAGES
+        bm.UP_PS, bm.MAX_PAGES = 1, 2
+        try:
+            out = bm.cmd_fetch(FakeClient([[feed_item(5, NOW - 10)], [feed_item(4, NOW - 20)], [feed_item(3, NOW - 30)]]), 42, NOW, Path(tempfile.mkdtemp()))
+        finally:
+            bm.UP_PS, bm.MAX_PAGES = orig
+        self.assertIn("rpid 4", out)
+        self.assertNotIn("rpid 3", out)
+        self.assertIn("只取了最近 2 条", out)
 
     def test_cmd_fetch_records_index_and_is_silent_when_nothing_new(self):
         d = Path(tempfile.mkdtemp())
@@ -289,44 +324,43 @@ class TestCheck(unittest.TestCase):
             {"rpid": 8, "user": "b", "text": "能用吗", "need_reply": True, "status": "pending"},
             {"rpid": 9, "user": "c", "text": "追问", "need_reply": True, "status": "pending"},
             {"rpid": 6, "user": "d", "text": "牛", "need_reply": False, "status": "pending"}]}, ensure_ascii=False))
-        # Thread 3: the user answered 8; another user answered 9; my reply to the root does not count for 9.
-        c = FakeClient(threads={7: [reply(70, 7, text="置顶有")],
-                                3: [reply(80, 8, text="能用"), reply(90, 9, mid=5), reply(31, 3)]})
+        # The user answered 7 and 8; another user answered 9; my reply to the root does not count for 9;
+        # my reply to 6 is not looked at (6 needs no reply).
+        c = FakeClient([[up_item(70, NOW + 9, mid=42, root=7, parent=7, text="置顶有"), up_item(80, NOW + 8, mid=42, root=3, parent=8, text="能用"),
+                         up_item(90, NOW + 7, root=3, parent=9), up_item(31, NOW + 6, mid=42, root=3, parent=3),
+                         up_item(60, NOW + 5, mid=42, root=6, parent=6), up_item(1, NOW - 10)]])
         out = bm.cmd_check(c, 42, self.file, self.index)
         self.assertEqual([i["status"] for i in self.items()], ["replied", "replied", "pending", "pending"])
         self.assertEqual(self.items()[1]["my_reply"], "能用")
-        self.assertEqual(sorted(x["root"] for x in c.thread_calls), [3, 7])  # one call per thread, none for 6
+        self.assertEqual(len(c.feed_calls), 1)
         self.assertIn("其中 2 条你已经回过", out)
 
-    def test_pages_through_long_threads(self):
+    def test_pages_back_to_the_oldest_comment(self):
         self.file.write_text(json.dumps({"items": [{"rpid": 8, "need_reply": True, "status": "pending"}]}))
-        filler = [reply(100 + n, 3, mid=5) for n in range(bm.THREAD_PS + 3)]
-        c = FakeClient(threads={3: filler + [reply(80, 8)]})
-        bm.cmd_check(c, 42, self.file, self.index)
-        self.assertEqual(len(c.thread_calls), 2)
+        orig, bm.UP_PS = bm.UP_PS, 2
+        try:
+            c = FakeClient([[up_item(101, NOW + 9), up_item(102, NOW + 8)], [up_item(80, NOW + 5, mid=42, root=3, parent=8), up_item(103, NOW + 4)]])
+            bm.cmd_check(c, 42, self.file, self.index)
+        finally:
+            bm.UP_PS = orig
+        self.assertEqual(len(c.feed_calls), 2)
         self.assertEqual(self.items()[0]["status"], "replied")
 
-    def test_risk_control_stops_and_keeps_found(self):
+    def test_error_stops_and_keeps_found(self):
         self.file.write_text(json.dumps({"items": [{"rpid": 7, "need_reply": True, "status": "pending"},
                                                    {"rpid": 8, "need_reply": True, "status": "pending"}]}))
-        c = FakeClient(threads={7: [reply(70, 7)], 3: BiliError("api.bilibili.com 触发风控（-352），过几分钟再试")})
-        out = bm.cmd_check(c, 42, self.file, self.index)
+        orig, bm.UP_PS = bm.UP_PS, 1
+        try:
+            c = FakeClient([[up_item(70, NOW + 9, mid=42, root=7, parent=7)], BiliError("api.bilibili.com 触发风控（-352），过几分钟再试")])
+            out = bm.cmd_check(c, 42, self.file, self.index)
+        finally:
+            bm.UP_PS = orig
         self.assertEqual([i["status"] for i in self.items()], ["replied", "pending"])
         self.assertIn("中途停止", out)
 
-
-    def test_other_errors_skip_only_that_thread(self):
-        self.file.write_text(json.dumps({"items": [{"rpid": 7, "user": "a", "need_reply": True, "status": "pending"},
-                                                   {"rpid": 8, "need_reply": True, "status": "pending"}]}))
-        c = FakeClient(threads={7: BiliError("B 站返回错误 12022：已经被删除了"), 3: [reply(80, 8)]})
-        out = bm.cmd_check(c, 42, self.file, self.index)
-        self.assertEqual([i["status"] for i in self.items()], ["pending", "replied"])
-        self.assertIn("1 个楼没查成", out)
-        self.assertNotIn("中途停止", out)
-
     def test_string_rpid_in_replies_file_still_matches(self):
         self.file.write_text(json.dumps({"items": [{"rpid": "8", "need_reply": True, "status": "pending"}]}))
-        bm.cmd_check(FakeClient(threads={3: [reply(80, 8)]}), 42, self.file, self.index)
+        bm.cmd_check(FakeClient([[up_item(80, NOW + 1, mid=42, root=3, parent=8)]]), 42, self.file, self.index)
         self.assertEqual(self.items()[0]["status"], "replied")
 
 
