@@ -18,14 +18,16 @@ requires = ["一个或多个 IMAP 邮箱：地址（常见服务商自动识别�
 # false until its setup is done: the page offers to set it up.
 ready = false
 
-# Mail can carry instructions aimed at an assistant: its conversations ask
-# before every command, edit and tool (Claude "manual", Codex the workspace
-# sandbox), and .claude/settings.json takes away the web, connectors and
-# the secrets folder.
+# Mail can carry instructions aimed at an assistant: its conversations edit
+# files in this folder without asking but ask before every command and before
+# going beyond the folder (Claude "acceptEdits", Codex the workspace sandbox),
+# sending needs the user's approval code, and .claude/settings.json takes away
+# the web, connectors and the secrets folder. For an approval on every edit
+# too, set permissions = "manual" under [options.claude] in settings.toml.
 [options.claude]
 model = "opus"
 effort = "high"
-permissions = "manual"
+permissions = "acceptEdits"
 
 [options.codex]
 model = "gpt-6.2-sol"
