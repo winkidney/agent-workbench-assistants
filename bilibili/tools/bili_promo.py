@@ -102,7 +102,9 @@ def pin_visibility(guest: Client, bvid: str, rpid: int, text: str) -> dict:
     top = pinned(guest, video(guest, bvid)["aid"])
     if not top or top.get("rpid") != rpid:
         return {"visibility": "看不到", "bv_links": [], "bv_plain": BV_RE.findall(text)}
-    jump = set(((top.get("content") or {}).get("jump_url") or {}))
+    # jump_url is keyed by what was written: a bare BV number, or the full
+    # https://www.bilibili.com/video/BV… link the copywriting rules ask for.
+    jump = " ".join(((top.get("content") or {}).get("jump_url") or {}))
     bvs = BV_RE.findall(text)
     return {"visibility": fold_state(top), "bv_links": [b for b in bvs if b in jump], "bv_plain": [b for b in bvs if b not in jump]}
 

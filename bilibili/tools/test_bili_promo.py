@@ -99,6 +99,14 @@ class TestApply(unittest.TestCase):
         self.assertEqual((v["bv_links"], v["bv_plain"]), (["BV1qx4j6CEsQ"], ["BV1n81JzWESo"]))
         self.assertIn("看不到", bp.cmd_verify(p, guest=FakeClient(top=5), now=lambda: 0))
 
+    def test_full_video_link_counts_as_link(self):
+        p = items_file([{"kind": "pin", "bvid": "BVa", "status": "approved",
+                         "text": "下载 https://pan.quark.cn/s/x\n下一期 https://www.bilibili.com/video/BV1n81JzWESo"}])
+        guest = FakeClient(top=99, jump={"https://www.bilibili.com/video/BV1n81JzWESo": {}})
+        bp.cmd_apply(FakeClient(), p, sleep=lambda s: None, now=lambda: 0, guest=guest)
+        v = json.loads(p.read_text(encoding="utf-8"))["items"][0]["visibility"]
+        self.assertEqual((v["bv_links"], v["bv_plain"]), (["BV1n81JzWESo"], []))
+
     def test_check_item(self):
         self.assertIsNone(bp.check_item({"kind": "pin", "bvid": "BVa", "text": "x"}))
         self.assertIn("bili_edit", bp.check_item({"kind": "desc", "bvid": "BVa", "text": "x"}))
