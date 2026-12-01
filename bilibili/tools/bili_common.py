@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import http.client
 import json
 import os
+import socket
 import time
 import tomllib
 import urllib.error
@@ -40,6 +42,54 @@ MIXIN_TAB = [
 
 class BiliError(Exception):
     """A request failed; the message is one line, in Chinese, for the user."""
+
+
+def ipv4_connection(address: tuple[str, int], timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None, **_) -> socket.socket:
+    """socket.create_connection over IPv4 only. Where IPv6 is advertised but
+    does not route, a connect to bilibili's IPv6 address hung the scripts
+    (a daily report never written), so every request goes over IPv4."""
+    host, port = address
+    err: OSError | None = None
+    for family, kind, proto, _, addr in socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM):
+        sock = socket.socket(family, kind, proto)
+        try:
+            if timeout is not socket._GLOBAL_DEFAULT_TIMEOUT:
+                sock.settimeout(timeout)
+            if source_address:
+                sock.bind(source_address)
+            sock.connect(addr)
+            return sock
+        except OSError as e:
+            err = e
+            sock.close()
+    raise err or OSError(f"{host} 没有 IPv4 地址")
+
+
+class _IPv4HTTPConnection(http.client.HTTPConnection):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self._create_connection = ipv4_connection
+
+
+class _IPv4HTTPSConnection(http.client.HTTPSConnection):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self._create_connection = ipv4_connection
+
+
+class _IPv4HTTPHandler(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_IPv4HTTPConnection, req)
+
+
+class _IPv4HTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_IPv4HTTPSConnection, req, context=self._context)
+
+
+def ipv4_opener() -> Callable:
+    """urlopen that connects over IPv4 only (proxies from the environment still apply)."""
+    return urllib.request.build_opener(_IPv4HTTPHandler(), _IPv4HTTPSHandler()).open
 
 
 def load_config(path: Path | None = None) -> dict:
@@ -84,7 +134,7 @@ class Client:
 
     def __init__(self, cookies: dict[str, str] | None = None, opener: Callable | None = None, sleep: Callable = time.sleep, clock: Callable = time.monotonic):
         self.cookies = dict(cookies or {})
-        self._open = opener or urllib.request.urlopen
+        self._open = opener or ipv4_opener()
         self._sleep = sleep
         self._clock = clock
         self._last = 0.0

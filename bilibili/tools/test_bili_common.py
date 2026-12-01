@@ -10,11 +10,13 @@ from __future__ import annotations
 import io
 import json
 import os
+import socket
 import sys
 import tempfile
 import unittest
 import urllib.parse
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bili_common as bc  # noqa: E402
@@ -137,6 +139,42 @@ class TestFormat(unittest.TestCase):
         self.assertEqual(bc.fmt_delta(3), "+3")
         self.assertEqual(bc.fmt_delta(0), "0")
         self.assertEqual(bc.fmt_delta(-2), "-2")
+
+
+class TestIPv4(unittest.TestCase):
+    def test_connection_resolves_ipv4_only(self):
+        seen = []
+
+        def gai(host, port, family=0, kind=0, *a):
+            seen.append(family)
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))]
+
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(1)
+        try:
+            with mock.patch.object(bc.socket, "getaddrinfo", gai):
+                sock = bc.ipv4_connection(("api.bilibili.com", srv.getsockname()[1]), timeout=5)
+            self.assertEqual(sock.family, socket.AF_INET)
+            self.assertEqual(sock.gettimeout(), 5)
+            sock.close()
+        finally:
+            srv.close()
+        self.assertEqual(seen, [socket.AF_INET])
+
+    def test_no_ipv4_address_is_an_oserror(self):
+        with mock.patch.object(bc.socket, "getaddrinfo", lambda *a, **k: []):
+            with self.assertRaises(OSError):
+                bc.ipv4_connection(("example.invalid", 443), timeout=1)
+
+    def test_client_uses_ipv4_connections_by_default(self):
+        opener = bc.Client()._open.__self__
+        kinds = {type(h).__name__ for h in opener.handlers}
+        self.assertIn("_IPv4HTTPSHandler", kinds)
+        self.assertIn("_IPv4HTTPHandler", kinds)
+        self.assertNotIn("HTTPSHandler", kinds)
+        conn = bc._IPv4HTTPSConnection("api.bilibili.com")
+        self.assertIs(conn._create_connection, bc.ipv4_connection)
 
 
 if __name__ == "__main__":
