@@ -1,0 +1,12 @@
+# 夸克网盘助手: settings tools/kuake.py reads. No secrets here: the login
+# cookie is saved by kuake itself in ~/.config/kuake/credentials.json (mode 600).
+
+[kuake]
+# Pinned release of github.com/zhangjingwei/kuake_cli (unofficial, AGPL-3.0).
+# Changing the version needs a new sha256, checked by hand against the
+# release's published digest; kuake never updates itself.
+version = "v1.6.0"
+url = "https://github.com/zhangjingwei/kuake_cli/releases/download/v1.6.0/kuake-v1.6.0-linux-amd64"
+sha256 = "a1268cf900d3147ee8520859ea3ba6144bf8eae3579d6f1d74cb54fadafd33df"
+# Where the binary is kept, relative to this folder (not in git).
+binary = "bin/kuake-v1.6.0"

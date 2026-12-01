@@ -1,6 +1,6 @@
 # Agent Workbench Assistants
 
-Ready-made assistants for [Agent Workbench](https://github.com/winkidney/agent-workbench): mail, code review, calendar, release and site watching, and a Bilibili channel helper. Install one in a click; it asks what it needs the first time you use it.
+Ready-made assistants for [Agent Workbench](https://github.com/winkidney/agent-workbench): mail, code review, calendar, release and site watching, a Bilibili channel helper, and Quark Drive. Install one in a click; it asks what it needs the first time you use it.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Agent Workbench](https://img.shields.io/badge/for-Agent%20Workbench-2f6f4f)](https://github.com/winkidney/agent-workbench)
@@ -19,6 +19,7 @@ This repository is a **catalog**: each top-level folder is one assistant's defin
 | [`bilibili`](bilibili) | Bilibili | Upload packaging, a daily channel report, comment sorting with reply drafts, and topic ideas; directions are set up by you. | report at 10:00; comments at 12:00 |
 | [`release-watch`](release-watch) | Release watch | Watches the GitHub projects you depend on and summarizes the releases that matter to you. | daily at 09:00 |
 | [`site-watch`](site-watch) | Site watch | Checks your websites and tells you only when one goes down, comes back, or its certificate is about to expire. | every 15 min |
+| [`quark`](quark) | Quark Drive | Lists, uploads, downloads and organises files on Quark Drive (夸克网盘), and creates or saves share links, through the unofficial [kuake](https://github.com/zhangjingwei/kuake_cli) CLI pinned by SHA-256. You sign in by scanning a QR code in a browser window it opens; shares, deletes and moves wait for your approval. | none (on request) |
 
 Each works with Claude Code and Codex: one procedure (`AGENTS.md`) and one set of skills (`.agents/skills/`) that both read. Routines stay off until you finish setting the assistant up.
 

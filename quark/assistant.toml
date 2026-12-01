@@ -1,0 +1,30 @@
+# 夸克网盘助手: settings Agent Workbench reads. After editing, run
+# `agent-workbench assistant reload` (or Reload assistants in Moss's menu).
+name = "夸克网盘助手"
+agent = "claude"
+icon = "toolbox"
+sessions = "per-task"
+memory = "state"
+# What the page shows about it (its home card): one line on what it does,
+# what it can do, and requests to try. Keep them true when the procedure
+# changes.
+description = "管理你的夸克网盘：上传、列文件、创建分享、下载和整理"
+capabilities = [
+  "列出目录、查看文件信息、查看我的分享",
+  "上传本机文件，下载网盘文件到本机",
+  "创建或取消分享链接（可设有效期和提取码），转存别人的分享",
+  "建文件夹、移动、复制、重命名、删除（改动前先问你）",
+]
+examples = [
+  "列出我网盘根目录的文件",
+  "把 ~/Videos/demo.mp4 上传到 /视频素材/",
+  "给 /资源/素材包.zip 创建一个 7 天有效、带提取码的分享",
+  "看看我现在有哪些分享",
+]
+# What it needs from you; setup asks for it, one step at a time.
+requires = [
+  "夸克网盘账号：助手打开一个 Firefox 窗口（没有 Firefox 时用 Chrome），你扫码登录即可，登录信息只保存在本机 ~/.config/kuake/",
+]
+# false until its setup is done: the page offers to set it up.
+ready = false
+# Requests only: no routines.
