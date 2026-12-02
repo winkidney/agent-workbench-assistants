@@ -77,6 +77,7 @@ The 12:00 session, or the user saying "处理评论" (run `uv run tools/bili_com
 - Every comment like (shown publicly as "UP主觉得很赞"): a reply the user approves is liked by default; any other like is ticked by the user on a card. Both are in the final confirmation; never set `like_status = "approved"` without it.
 - Changing or deleting a published video: the user does it in the creator centre, except a description the user approved word for word, through `bili_edit.py apply` (never set a `desc` item's `status = "approved"` without that).
 - Every pinned comment: the exact text approved by the user before `bili_promo.py apply`; never set its `status = "approved"` without that.
+- Every interactive component (投票/关联视频/互动引导/评分): items in `drafts/<date>-<slug>-interact.json`, checked with `uv run tools/bili_interact.py show`, added by `apply` only after the user approves each one; never set its `status = "approved"` without that (`list <BV>` reads only).
 - Installing biliup.
 - Never post dynamics or private messages, nor new comments other than approved pinned ones; never delete, report or block comments, never dislike them. Replies and likes go out only through `bili_comments.py send`, pinned comments only through `bili_promo.py apply`, after approval.
 
