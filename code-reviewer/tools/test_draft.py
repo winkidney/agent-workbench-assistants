@@ -32,18 +32,18 @@ Verdict: request changes
 Adds a cache.
 
 ## Findings
-- **High** `src/cache.go:10`: no lock.
+- **blocking** `src/cache.go:10`: no lock.
 
 ## Review body
-Thanks! One blocking issue:
+**blocking:** One issue with no line:
 
 ### Locking
 The map is shared between goroutines.
 
 ## Line comments
-- `src/cache.go:10`: This map needs a lock.
+- `src/cache.go:10`: **blocking:** This map needs a lock.
   Suggestion: use sync.Map.
-- `src/cache.go:20-24`: This block can go.
+- `src/cache.go:20-24`: **nit:** This block can go.
 """
 
 
@@ -54,11 +54,11 @@ class DraftTest(unittest.TestCase):
         r = d["request"]
         self.assertEqual(r["commit_id"], SHA)
         self.assertEqual(r["event"], "REQUEST_CHANGES")
-        self.assertTrue(r["body"].startswith("Thanks! One blocking issue:"))
+        self.assertTrue(r["body"].startswith("**blocking:** One issue with no line:"))
         self.assertIn("### Locking", r["body"])
         self.assertNotIn("src/cache.go:10`: This map", r["body"])
         self.assertEqual(r["comments"][0], {"path": "src/cache.go", "line": 10, "side": "RIGHT",
-                                            "body": "This map needs a lock.\nSuggestion: use sync.Map."})
+                                            "body": "**blocking:** This map needs a lock.\nSuggestion: use sync.Map."})
         self.assertEqual(r["comments"][1]["start_line"], 20)
         self.assertEqual(r["comments"][1]["line"], 24)
 
@@ -73,8 +73,11 @@ class DraftTest(unittest.TestCase):
             "heading": GOOD.replace("# acme/my-app#42", "# Add cache"),
             "head": GOOD.replace(SHA, "abc123"),
             "verdict": GOOD.replace("Verdict: request changes", "Verdict: maybe"),
-            "body": GOOD.replace("Thanks! One blocking issue:\n\n### Locking\nThe map is shared between goroutines.", "").split("## Line comments")[0],
-            "comment": GOOD.replace("- `src/cache.go:20-24`: This block can go.", "src/cache.go line 20: bad"),
+            "body": GOOD.replace("**blocking:** One issue with no line:\n\n### Locking\nThe map is shared between goroutines.", "").split("## Line comments")[0],
+            "comment": GOOD.replace("- `src/cache.go:20-24`: **nit:** This block can go.", "src/cache.go line 20: bad"),
+            "no label": GOOD.replace("**nit:** This block", "This block"),
+            "unknown label": GOOD.replace("**nit:** This block", "**minor:** This block"),
+            "blocking under comment": GOOD.replace("Verdict: request changes", "Verdict: comment"),
             "range": GOOD.replace("20-24", "24-20"),
         }
         for what, text in bad.items():
@@ -92,6 +95,28 @@ class DraftTest(unittest.TestCase):
         text = text.split("## Review body")[0] + "## Review body\n"
         self.assertEqual(draft.parse(text)["request"]["event"], "APPROVE")
 
+    def test_approve_with_title_suggestion_only(self):
+        text = GOOD.replace("Verdict: request changes", "Verdict: approve")
+        text = text.split("## Review body")[0] + "## Review body\nLGTM with comments\n**nit:** Title: `feat(cache): add LRU eviction`\n\n## Line comments\nnone\n"
+        r = draft.parse(text)["request"]
+        self.assertNotIn("comments", r)
+        self.assertEqual(draft.label_counts(r)["nit"], 1)
+
+    def test_request_changes_needs_blocking(self):
+        text = GOOD.replace("**blocking:** One issue with no line:", "One issue with no line:")
+        text = text.replace("**blocking:** This map", "**question:** This map")
+        with self.assertRaises(draft.DraftError):
+            draft.parse(text)
+        r = draft.parse(text.replace("Verdict: request changes", "Verdict: comment"))["request"]
+        self.assertEqual(draft.label_counts(r), {"blocking": 0, "question": 1, "comment": 0, "nit": 1, "follow-up": 0})
+
+    def test_approve_with_question_and_labelled_body(self):
+        text = GOOD.replace("Verdict: request changes", "Verdict: approve")
+        text = text.replace("**blocking:** This map", "**question:** This map")
+        text = text.split("## Review body")[0] + "## Review body\nLGTM with comments\n**follow-up:** Split the cache package.\n\n## Line comments" + text.split("## Line comments")[1]
+        r = draft.parse(text)["request"]
+        self.assertEqual(draft.label_counts(r), {"blocking": 0, "question": 1, "comment": 0, "nit": 1, "follow-up": 1})
+
     def test_main_writes_request_and_prints_preview(self):
         with tempfile.TemporaryDirectory() as tmp:
             old = draft.OUT
@@ -106,6 +131,7 @@ class DraftTest(unittest.TestCase):
                 self.assertEqual(written, draft.parse(GOOD)["request"])
                 out = buf.getvalue()
                 self.assertIn("Target: acme/my-app#42", out)
+                self.assertIn("Labels: 2 blocking, 1 nit", out)
                 self.assertIn("Line comment on src/cache.go:20-24:", out)
                 self.assertIn("gh api --method POST repos/acme/my-app/pulls/42/reviews --input", out)
 

@@ -25,6 +25,10 @@ OUT = HERE / "raw" / "post"
 EVENTS = {"comment": "COMMENT", "approve": "APPROVE", "request changes": "REQUEST_CHANGES"}
 SECTIONS = ("Summary", "Findings", "Review body", "Line comments")
 COMMENT = re.compile(r"^- `([^`]+?):(\d+)(?:-(\d+))?`:\s*(.*)$")
+# Every posted point starts with one of these, in bold (review-pr skill, "Labels").
+LABELS = ("blocking", "question", "comment", "nit", "follow-up")
+LABEL = re.compile(r"^\*\*(" + "|".join(map(re.escape, LABELS)) + r"):\*\*\s")
+BLOCKING = re.compile(r"^\s*(?:[-*]\s+)?\*\*blocking:\*\*", re.M)
 
 
 class DraftError(ValueError):
@@ -73,7 +77,22 @@ def line_comments(text: str) -> list[dict]:
     for c in comments:
         if not c["body"]:
             raise DraftError(f"line comment {c['path']}:{c['line']} is empty")
+        if not LABEL.match(c["body"]):
+            raise DraftError(f"line comment {c['path']}:{c['line']} must start with a label: "
+                             + ", ".join(f"**{x}:**" for x in LABELS))
     return comments
+
+
+def label_counts(request: dict) -> dict[str, int]:
+    """How many posted points carry each label (line comments and body lines)."""
+    texts = [c["body"] for c in request.get("comments", [])]
+    texts += [re.sub(r"^\s*(?:[-*]\s+)?", "", line) for line in request.get("body", "").splitlines()]
+    counts = {x: 0 for x in LABELS}
+    for text in texts:
+        m = LABEL.match(text)
+        if m:
+            counts[m.group(1)] += 1
+    return counts
 
 
 def parse(text: str) -> dict:
@@ -96,6 +115,12 @@ def parse(text: str) -> dict:
     # request for changes with neither body nor line comments would say nothing.
     if not body and not comments and event != "APPROVE":
         raise DraftError("the `## Review body` section is empty and there are no line comments")
+    # The verdict follows the labels: blocking means request changes, and only it does.
+    blocking = BLOCKING.search(body) or any(c["body"].startswith("**blocking:**") for c in comments)
+    if event == "REQUEST_CHANGES" and not blocking:
+        raise DraftError("`request changes` needs a **blocking:** point; relabel or change the verdict")
+    if event != "REQUEST_CHANGES" and blocking:
+        raise DraftError("a **blocking:** point needs `Verdict: request changes`; relabel or change the verdict")
     request = {"commit_id": head.group(1), "event": event}
     if body:
         request["body"] = body
@@ -107,7 +132,11 @@ def parse(text: str) -> dict:
 def preview(d: dict, out: Path) -> str:
     r = d["request"]
     lines = [f"Target: {d['repo']}#{d['number']} at {r['commit_id'][:12]}",
-             f"Verdict: {r['event']}", "", "Review body:", r.get("body") or "(none)"]
+             f"Verdict: {r['event']}"]
+    counts = ", ".join(f"{n} {x}" for x, n in label_counts(r).items() if n)
+    if counts:
+        lines.append(f"Labels: {counts}")
+    lines += ["", "Review body:", r.get("body") or "(none)"]
     for c in r.get("comments", []):
         where = f"{c['path']}:{c.get('start_line', c['line'])}" + (f"-{c['line']}" if "start_line" in c else "")
         lines += ["", f"Line comment on {where}:", c["body"]]
