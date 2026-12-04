@@ -10,9 +10,9 @@ memory = "state"
 # What the page shows about it (its home card): one line on what it does,
 # what it can do, and requests to try. Keep them true when the procedure
 # changes.
-description = "每 30 分钟只读获取一个或多个邮箱的新邮件，你先预览（列出所有还没整理的邮件和服务器上未读的邮件）、批准后助手才整理，并逐项问你怎么处理（标记已读、起草回复或忽略）；回复和新邮件由你逐字审阅批准后才发出，不会移动或删除邮件。"
-capabilities = ["通过 IMAP 只读获取多个邮箱的新邮件，获取时不标记已读", "每天 10 点汇总昨天还没读的邮件，等你说怎么处理（如全部标为已读）", "新邮件先由你在预览里查看：每次检查累积的未整理邮件都标为 new，服务器上未读的标为 unread，点 open 可看正文", "批准后助手在会话里整理，并逐封问你：标记已读、起草回复还是忽略", "分类：需回复、待办、知悉、可疑", "把待办和截止时间记进清单", "起草回复或新邮件，你审阅批准后由助手通过 SMTP 发出", "按你点名把邮件标为已读、未读或星标"]
-examples = ["今天有什么需要我处理的邮件？", "昨天还有哪些邮件没读？", "帮我起草给 Ana 的回复，我看过再发", "这封邮件可疑吗？", "把今天的通知类邮件都标成已读"]
+description = "每 30 分钟只读获取一个或多个邮箱的新邮件，静默存到本地、默认不提醒；你打开助手时可以让它整理新邮件，每天早上它汇总所有还没读的邮件，逐项问你怎么处理（标记已读、起草回复或忽略）；回复和新邮件由你逐字审阅批准后才发出，不会移动或删除邮件。"
+capabilities = ["通过 IMAP 只读获取多个邮箱的新邮件，获取时不标记已读，默认静默不提醒（可为检查打开提醒）", "每天 10 点提醒你：整理白天还没整理的邮件，汇总所有还没读的邮件，等你说怎么处理（如全部标为已读）", "raw/mail/preview.md 列出所有邮件：未整理的标为 new，服务器上未读的标为 unread", "你让它整理时，助手在会话里整理新邮件，并逐封问你：标记已读、起草回复还是忽略", "分类：需回复、待办、知悉、可疑", "把待办和截止时间记进清单", "起草回复或新邮件，你审阅批准后由助手通过 SMTP 发出", "按你点名把邮件标为已读、未读或星标"]
+examples = ["有新邮件吗？帮我整理一下", "今天有什么需要我处理的邮件？", "还有哪些邮件没读？", "帮我起草给 Ana 的回复，我看过再发", "这封邮件可疑吗？", "把今天的通知类邮件都标成已读"]
 # What it needs from you; setup asks for it, one step at a time.
 requires = ["一个或多个 IMAP 邮箱：地址（常见服务商自动识别服务器）和应用专用密码（用 secret.py 保存，不进对话）"]
 # false until its setup is done: the page offers to set it up.
@@ -34,33 +34,30 @@ model = "gpt-6.2-sol"
 effort = "high"
 permissions = ":workspace"
 
-# Fetches new mail every 30 minutes. Only when there is some, it waits for
-# the user's approval: the page offers raw/mail/preview.md (senders and
-# subjects of all mail not sorted yet and what is unread, shown without an
-# agent), and Approve hands the files to a new conversation that sorts them
-# into state/inbox.md and asks the user what to do with each (ADR 0021).
-# Not in the background: a background run cannot ask. Approve sends every
-# waiting check as one message, and this assistant's routine work takes
-# turns: Daily summary waits while a Check mail conversation runs (ADR 0027).
+# Fetches new mail every 30 minutes, quietly: a command alone, so its output
+# reaches no agent, and nobody is told. The mail waits in raw/mail/ (and in
+# raw/mail/preview.md, senders and subjects shown without an agent) until
+# the user asks the assistant to sort it, or the Daily summary. To be told
+# when there is new mail: notify_on_output = true under
+# [routines."Check mail"] in settings.toml, or "Notify me when it prints
+# something" in Settings → Routines; the notification shows only how many.
 
 [[routines]]
 name = "Check mail"
 every = "30m"
 command = "uv run tools/fetch.py"
-message = "The user approved sorting the new mail whose files are listed below (several checks may come together, each under its own heading). Sort it into state/inbox.md as .agents/skills/check-mail/SKILL.md says, then ask me what to do with it (mark read, draft a reply, or leave it)."
-background = false
-approve = true
-preview = "raw/mail/preview.md"
+notify_on_output = false
 # Off until an account and its password are in place (AGENTS.md, Setting up).
 enabled = false
 
-# Every morning: yesterday's mail still unread on the server, as ids only
-# (who wrote it stays in state/inbox.md, sorted after the user approved).
-# When there is some, a new conversation summarizes it and waits for what
-# the user wants done, such as marking it all read. None: nothing is sent.
+# Every morning: all kept mail still unread on the server (30 days), as ids
+# with where each stands. When there is some, a new conversation sorts what
+# was not sorted yet, summarizes it all and waits for what the user wants
+# done, such as marking it all read; its report always tells the user.
+# None: nothing is sent.
 [[routines]]
 name = "Daily summary"
 enabled = false
 daily = "10:00"
 command = "uv run tools/fetch.py unread"
-message = "Yesterday's mail still unread is listed below. Summarize it as .agents/skills/daily-summary/SKILL.md says, then ask me what to do with it."
+message = "The mail still unread is listed below. Sort what is not sorted yet and summarize it all as .agents/skills/daily-summary/SKILL.md says, then ask me what to do with it."

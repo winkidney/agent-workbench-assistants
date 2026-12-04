@@ -1,11 +1,11 @@
 ---
 name: check-mail
-description: Sort new mail from raw/mail/ into state/inbox.md, and its tasks and deadlines into state/loops.md, then ask the user what to do with it. Use when a routine lists new mail or the user asks to check mail.
+description: Sort new mail from raw/mail/ into state/inbox.md, and its tasks and deadlines into state/loops.md, then ask the user what to do with it. Use when the user asks for new mail or to sort it, or the Daily summary has mail not sorted yet.
 ---
 
 # Check mail
 
-The mail to sort is listed in the message (one line per mail, with its file; when several checks were approved together, each check's lines come under its own `--- run of … ---` heading), or, when the user asks, it is the mail not sorted yet: the ids in `raw/mail/.pending` (what `tools/fetch.py` fetched and nobody sorted, also from checks the user dismissed).
+The mail to sort is the mail not sorted yet: the ids in `raw/mail/.pending` (what the quiet checks of `tools/fetch.py` fetched and nobody sorted; a mail's file is `raw/mail/<date>/<id>.md`), or the files the Daily summary lists as not sorted yet.
 
 For each mail:
 

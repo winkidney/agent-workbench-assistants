@@ -310,7 +310,7 @@ class MainTest(unittest.TestCase):
         calls = []
         fetch.imaplib.IMAP4_SSL = FakeIMAP({"imap.x.org": {b"1": MAIL}}, calls)
         self.run_main()
-        # A second check before the first was approved: both stay new.
+        # A second check before the first was sorted: both stay new.
         fetch.imaplib.IMAP4_SSL = FakeIMAP({"imap.x.org": {b"1": MAIL, b"2": other, b"3": bare}}, calls, seen={b"2"})
         code, out, _ = self.run_main()
         self.assertEqual(len(out.strip().splitlines()), 3, out)
@@ -427,41 +427,59 @@ class MainTest(unittest.TestCase):
         self.assertIn("UIDVALIDITY", err)
         self.assertNotIn("STORE", [c[0] for c in calls])
 
-    def test_unread_lists_only_ids_of_unread_mail_of_the_day(self):
+    def test_unread_lists_every_unread_kept_mail_and_where_it_stands(self):
         read = MAIL.replace(b"<abc@example.com>", b"<read@example.com>")
         other = MAIL.replace(b"<abc@example.com>", b"<other@example.com>")
+        done = MAIL.replace(b"<abc@example.com>", b"<done@example.com>")
         calls = []
-        servers = {"imap.x.org": {b"1": MAIL, b"2": read}, "imap.y.org": {b"3": other}}
+        servers = {"imap.x.org": {b"1": MAIL, b"2": read, b"4": done}, "imap.y.org": {b"3": other}}
         fetch.imaplib.IMAP4_SSL = FakeIMAP(servers, calls)
         self.run_main()
         ids = self.fetched_ids()
-        day = next((self.home / "raw" / "mail").glob("????-??-??")).name
-        (self.home / "state").mkdir()
-        (self.home / "state" / "inbox.md").write_text(f"- [x] Someone — Something (mail:{ids['<abc@example.com>']})\n")
+        raw = self.home / "raw" / "mail"
+        # An older day's mail is listed too, newest first.
+        older = raw / "2026-11-02"
+        older.mkdir()
+        (raw / "2026-11-19" / f"{ids['<done@example.com>']}.md").rename(older / f"{ids['<done@example.com>']}.md")
+        state = self.home / "state"
+        state.mkdir()
+        (state / "inbox.md").write_text(f"- [x] Someone — Something (mail:{ids['<abc@example.com>']})\n")
+        (state / "sorted.txt").write_text(f"{ids['<abc@example.com>']}\n{ids['<done@example.com>']}\n")
         calls.clear()
         fetch.imaplib.IMAP4_SSL = FakeIMAP(servers, calls, seen={b"2"})
-        code, out, err = self.run_main(["unread", day])
+        code, out, err = self.run_main(["unread"])
         self.assertEqual((code, err), (0, ""))
+        first, second = sorted([
+            (ids["<abc@example.com>"], f"- 2026-11-19 mail:{ids['<abc@example.com>']} (me@x.org): in state/inbox.md"),
+            (ids["<other@example.com>"], f"- 2026-11-19 mail:{ids['<other@example.com>']} (work): not sorted yet: "
+                                         f"raw/mail/2026-11-19/{ids['<other@example.com>']}.md"),
+        ], reverse=True)
         self.assertEqual(out.splitlines(), [
-            f"2 unread mail from {day} (1 in state/inbox.md, 1 not):",
-            f"- mail:{ids['<abc@example.com>']} (me@x.org): in state/inbox.md",
-            f"- mail:{ids['<other@example.com>']} (work): not in state/inbox.md",
-        ] if ids['<abc@example.com>'] < ids['<other@example.com>'] else [
-            f"2 unread mail from {day} (1 in state/inbox.md, 1 not):",
-            f"- mail:{ids['<other@example.com>']} (work): not in state/inbox.md",
-            f"- mail:{ids['<abc@example.com>']} (me@x.org): in state/inbox.md",
+            "3 unread mail kept (30 days): 1 in state/inbox.md, 1 sorted before, 1 not sorted yet:",
+            first[1],
+            second[1],
+            f"- 2026-11-02 mail:{ids['<done@example.com>']} (me@x.org): sorted before, no longer in state/inbox.md",
         ])
-        # Read-only, and no sender or subject leaves the files.
+        # One read-only search per account, from the oldest kept day.
         self.assertTrue(all(c[2] for c in calls if c[0] == "select"))
+        self.assertIn(("SEARCH", None, "UNSEEN", "SINCE", "01-Nov-2026"), calls)
         self.assertNotIn("STORE", [c[0] for c in calls])
+        self.assertTrue(all("PEEK" in c[2] for c in calls if c[0] == "FETCH"))
         self.assertNotIn("zhang", out.lower())
         self.assertNotIn("Meeting", out)
+        # One day only.
+        code, out, err = self.run_main(["unread", "2026-11-02"])
+        self.assertEqual(out.splitlines(), [
+            "1 unread mail from 2026-11-02: 0 in state/inbox.md, 1 sorted before, 0 not sorted yet:",
+            f"- 2026-11-02 mail:{ids['<done@example.com>']} (me@x.org): sorted before, no longer in state/inbox.md",
+        ])
 
     def test_unread_prints_nothing_without_unread_mail(self):
         calls = []
-        fetch.imaplib.IMAP4_SSL = FakeIMAP({"imap.x.org": {b"1": MAIL}}, calls, seen={b"1"})
+        fetch.imaplib.IMAP4_SSL = FakeIMAP({"imap.x.org": {b"1": MAIL}, "imap.y.org": {}}, calls, seen={b"1"})
         self.run_main()
         day = next((self.home / "raw" / "mail").glob("????-??-??")).name
+        self.assertEqual(self.run_main(["unread"]), (0, "", ""))
         self.assertEqual(self.run_main(["unread", day]), (0, "", ""))
         # A day with no kept mail does not even connect.
         calls.clear()
@@ -469,13 +487,12 @@ class MainTest(unittest.TestCase):
         self.assertEqual(calls, [])
         # Every account failing fails the run, so the user hears of it.
         fetch.imaplib.IMAP4_SSL = FakeIMAP({}, calls)
-        code, out, err = self.run_main(["unread", day])
+        code, out, err = self.run_main(["unread"])
         self.assertEqual((code, out), (1, ""))
         self.assertIn("cannot reach imap.x.org", err)
         for argv in (["unread", "yesterday"], ["unread", day, day]):
             with self.assertRaises(SystemExit):
                 fetch.main(argv)
-
 
 if __name__ == "__main__":
     unittest.main()

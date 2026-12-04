@@ -13,7 +13,7 @@ This repository is a **catalog**: each top-level folder is one assistant's defin
 
 | Folder | Assistant | What it does | Routines |
 | --- | --- | --- | --- |
-| [`mail`](mail) | Mail | Fetches new mail from one or more IMAP mailboxes read-only; you preview and approve before it sorts, then it asks what to do with each message. Replies go out only after you approve them word for word. | every 30 min; a summary at 10:00 |
+| [`mail`](mail) | Mail | Quietly fetches new mail from one or more IMAP mailboxes read-only; it sorts when you ask, and each morning sums up all unread mail, asking what to do with each message. Replies go out only after you approve them word for word. | every 30 min; a summary at 10:00 |
 | [`code-reviewer`](code-reviewer) | Code Reviewer | Finds GitHub pull requests waiting for your review, reviews them when you agree, and posts comments only after you approve them. | every 30 min |
 | [`calendar`](calendar) | Calendar | Looks up and adds events (Google Calendar, CalDAV, iCal), reports the day's agenda in the morning and reminds you before things start. | weekday agenda at 08:00; every 10 min |
 | [`bilibili`](bilibili) | Bilibili | Upload packaging, a daily channel report, comment sorting with reply drafts, and topic ideas; directions are set up by you. | report at 10:00; comments at 12:00 |

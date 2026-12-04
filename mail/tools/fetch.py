@@ -6,13 +6,13 @@
 """Fetch new mail over IMAP into raw/mail/<date>/<id>.md.
 
 Prints how many new messages there are and their files, and nothing when
-there is none, so the routine that runs it wakes nobody. Senders and
-subjects are not printed: they go to raw/mail/preview.md, which the user
-reads first, and only an approved run hands the files to an agent (the
-routine's approve and preview). The preview marks every mail not sorted yet
-(fetched by any check, approved or not; raw/mail/.pending less
-state/sorted.txt) and every mail still unread on its server, so a second
-check before the user looked does not hide the first one's mail. It opens the folder read-only and reads with
+there is none. The routine that runs it hands this to no agent and, unless
+the user turns on its notify_on_output, tells nobody: mail is stored quietly
+and waits until the user asks the assistant, or the daily summary. Senders
+and subjects are not printed: they go to raw/mail/preview.md, which the user
+can read without an agent. The preview marks every mail not sorted yet
+(raw/mail/.pending less state/sorted.txt) and every mail still unread on its
+server, so a later check does not hide an earlier one's mail. It opens the folder read-only and reads with
 BODY.PEEK: fetching leaves mail unread, and nothing is moved, deleted or sent.
 
 The one write is `mark`, run only when the user names the mail: it sets or
@@ -29,8 +29,8 @@ An account that fails is reported on stderr and the others are still read.
   uv run tools/fetch.py mark read|unread|star|unstar mail:ID [mail:ID…]
       sets that flag on the server for each kept mail (raw/mail/<date>/ID.md)
   uv run tools/fetch.py unread [YYYY-MM-DD]
-      lists the kept mail of that day (yesterday by default) still unread on
-      its server: ids only, and nothing when there is none
+      lists the kept mail still unread on its server (all of it, or that
+      day's), sorted or not: ids only, and nothing when there is none
 """
 
 from __future__ import annotations
@@ -294,7 +294,7 @@ def preview_line(f: Path, raw: Path, mark: str) -> str:
 
 def write_preview(pending: set[str], raw: Path | None = None, unread: set[str] | None = None) -> Path:
     """raw/mail/preview.md: the kept mail, newest first, for the user to look
-    at before any agent reads it. pending and unread are mail ids (file
+    at without an agent. pending and unread are mail ids (file
     names without .md): mail not sorted yet comes first, all of it, and
     mail unread on its server is marked. Senders and subjects are escaped."""
     raw = raw or RAW
@@ -309,9 +309,9 @@ def write_preview(pending: set[str], raw: Path | None = None, unread: set[str] |
         "# Mail",
         "",
         f"The mail fetched in the last {KEEP_DAYS} days, newest first. **new** is mail no "
-        "assistant has sorted yet, from every check (approved, waiting or dismissed); "
-        "**unread** is still unread on its server. Nothing here has reached an assistant "
-        "until you approve it.",
+        "assistant has sorted yet, from every check; **unread** is still unread on its "
+        "server. Mail not sorted yet reaches an assistant when you ask it to sort, or with "
+        "the daily summary if it is still unread.",
         "",
         f"## Not sorted yet ({len(waiting)})",
         "",
@@ -557,30 +557,29 @@ def mark(argv: list[str], raw: Path | None = None) -> int:
 
 
 def unread(argv: list[str], raw: Path | None = None, now: datetime | None = None) -> int:
-    """Print the kept mail of one day still unread on its server, for the
-    daily summary. Like fetch, only ids: who wrote and what about stays in
-    the mail's file, and an agent reads only what was sorted after the user
-    approved it (state/inbox.md). Prints nothing when there is none, so the
-    routine wakes nobody. The folder is opened read-only."""
+    """Print the kept mail still unread on its server (all of it, or one
+    day's), for the daily summary, newest first, with where each stands:
+    in state/inbox.md, sorted before (its line since removed), or not sorted
+    yet (stored quietly since the user last had mail sorted), which the
+    daily summary sorts. Like fetch, only ids: who wrote and what
+    about stays in the mail's file. Prints nothing when there is none, so the
+    routine wakes nobody. Folders are opened read-only, one SEARCH UNSEEN
+    each, as the preview's unread marks."""
     if len(argv) > 1 or (argv and not re.fullmatch(r"\d{4}-\d\d-\d\d", argv[0])):
         raise SystemExit("usage: fetch.py unread [YYYY-MM-DD]")
     raw = raw or RAW
-    day = argv[0] if argv else ((now or datetime.now()) - timedelta(days=1)).strftime("%Y-%m-%d")
-    files = sorted((raw / day).glob("*.md"))
+    day = argv[0] if argv else None
+    files = {f.stem: f for f in raw.glob(f"{day or '????-??-??'}/*.md")}
     if not files:
         return 0
-    accounts = {a["name"]: a for a in load_config()["accounts"]}
-    by_account: dict[str, list[tuple[str, str]]] = {}
-    for f in files:
-        h = headers_of(f)
-        name = h.get("account") or (next(iter(accounts)) if len(accounts) == 1 else "")
-        if name in accounts:
-            by_account.setdefault(name, []).append((f.stem, h.get("message-id", "")))
-        else:
-            print(f"mail:{f.stem}: its account {name or '(none)'} is not in config.toml", file=sys.stderr)
-    found, failed = [], 0
-    for name, mails in by_account.items():
-        acct = accounts[name]
+    first = min(f.parent.name for f in files.values())
+    # The server dates mail by its own clock, which can be a day off the
+    # folder it was saved in.
+    since = imap_date(datetime.strptime(first, "%Y-%m-%d") - timedelta(days=1))
+    accounts = load_config()["accounts"]
+    found: set[str] = set()
+    failed = 0
+    for acct in accounts:
         try:
             password = read_secret(acct["secret"])
             with imaplib.IMAP4_SSL(acct["host"], int(acct["port"]), timeout=60) as imap:
@@ -589,33 +588,41 @@ def unread(argv: list[str], raw: Path | None = None, now: datetime | None = None
                 if typ != "OK":
                     raise SystemExit(f"cannot open the folder {acct['folder']}")
                 validity = (imap.response("UIDVALIDITY")[1] or [b"0"])[0].decode()
-                for mid, message_id in mails:
-                    try:
-                        # Moved or deleted since: nothing left to read.
-                        uids = find_uids(imap, message_id, validity, acct)
-                        if not uids:
-                            continue
-                        typ, data = imap.uid("FETCH", b",".join(uids), "(FLAGS)")
-                        if typ != "OK":
-                            raise SystemExit("the server refused to say whether it was read")
-                        flags = [imaplib.ParseFlags(d) for d in data if isinstance(d, bytes)]
-                        if not any(b"\\Seen" in f for f in flags):
-                            found.append((mid, name))
-                    except (SystemExit, imaplib.IMAP4.error) as e:
-                        print(f"mail:{mid}: {e}", file=sys.stderr)
+                # Moved or deleted since: not in the folder, nothing left to read.
+                found |= unread_ids(imap, acct, validity, since) & files.keys()
         except (SystemExit, OSError, imaplib.IMAP4.error) as e:
             failed += 1
-            print(f"{name}: {e}", file=sys.stderr)
+            print(f"{acct['name']}: {e}", file=sys.stderr)
     if found:
-        inbox = HERE / "state" / "inbox.md"
-        sorted_text = inbox.read_text(encoding="utf-8") if inbox.exists() else ""
-        listed = [(mid, name, f"mail:{mid}" in sorted_text) for mid, name in found]
-        n = sum(1 for *_, s in listed if s)
-        print(f"{len(found)} unread mail from {day} ({n} in state/inbox.md, {len(found) - n} not):")
-        for mid, name, s in listed:
-            print(f"- mail:{mid} ({name}): {'in state/inbox.md' if s else 'not in state/inbox.md'}")
+        state = HERE / "state"
+        inbox = (state / "inbox.md").read_text(encoding="utf-8") if (state / "inbox.md").exists() else ""
+        done = set((state / SORTED_NAME).read_text().split()) if (state / SORTED_NAME).exists() else set()
+        rows = []
+        for mid in found:
+            f = files[mid]
+            if f"mail:{mid}" in inbox:
+                where = "in state/inbox.md"
+            elif mid in done:
+                where = "sorted before, no longer in state/inbox.md"
+            else:
+                where = f"not sorted yet: {f.relative_to(raw.parent.parent).as_posix()}"
+            account = headers_of(f).get("account") or accounts[0]["name"]
+            rows.append((f.parent.name, mid, account, where))
+        rows.sort(key=lambda r: (r[0], r[1]), reverse=True)
+        counts = [
+            sum(r[3] == "in state/inbox.md" for r in rows),
+            sum(r[3].startswith("sorted before") for r in rows),
+            sum(r[3].startswith("not sorted") for r in rows),
+        ]
+        scope = f"from {day}" if day else f"kept ({KEEP_DAYS} days)"
+        print(
+            f"{len(rows)} unread mail {scope}: {counts[0]} in state/inbox.md, "
+            f"{counts[1]} sorted before, {counts[2]} not sorted yet:"
+        )
+        for d, mid, account, where in rows:
+            print(f"- {d} mail:{mid} ({account}): {where}")
     # Fail only when no account could be read, as fetch does.
-    return 1 if by_account and failed == len(by_account) else 0
+    return 1 if accounts and failed == len(accounts) else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -649,8 +656,8 @@ def main(argv: list[str] | None = None) -> int:
     if failed < len(cfg["accounts"]):
         write_preview(pending, unread=still_unread)
     if new:
-        # Only the count and the files: who wrote and what about stays in
-        # the preview until the user approves.
+        # Only the count and the files (a notification shows this): who
+        # wrote and what about stays in the preview.
         print(f"{len(new)} new mail (preview: {(RAW / PREVIEW_NAME).relative_to(HERE).as_posix()}):")
         print("\n".join(f"- {p.relative_to(HERE).as_posix()}" for p in sorted(new)))
     # Fail only when nothing could be read, so mail fetched from the other
