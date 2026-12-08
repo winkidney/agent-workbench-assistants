@@ -1,6 +1,6 @@
-# 夸克网盘助手: settings Agent Workbench reads. After editing, run
+# Quark Drive: settings Agent Workbench reads. After editing, run
 # `agent-workbench assistant reload` (or Reload assistants in Moss's menu).
-name = "夸克网盘助手"
+name = "Quark Drive"
 agent = "claude"
 icon = "toolbox"
 sessions = "per-task"
@@ -8,6 +8,30 @@ memory = "state"
 # What the page shows about it (its home card): one line on what it does,
 # what it can do, and requests to try. Keep them true when the procedure
 # changes.
+description = "Manages your Quark Drive: uploads, lists files, creates shares, downloads and organises"
+capabilities = [
+  "Lists folders, shows file details and your shares",
+  "Uploads files from this computer and downloads files from the drive to it",
+  "Creates or cancels share links (with an expiry and a passcode) and saves others' shares",
+  "Creates folders, moves, copies, renames and deletes (asks you before any change)",
+]
+examples = [
+  "List the files in my drive's root folder",
+  "Upload ~/Videos/demo.mp4 to /Footage/",
+  "Create a share of /Resources/assets.zip valid for 7 days, with a passcode",
+  "What shares do I have right now?",
+]
+# What it needs from you; setup asks for it, one step at a time.
+requires = [
+  "A Quark Drive account: the assistant opens a Firefox window (Chrome when there is no Firefox) and you sign in by scanning a QR code; the login stays on this computer in ~/.config/kuake/",
+]
+# false until its setup is done: the page offers to set it up.
+ready = false
+# Requests only: no routines.
+
+# The card in Simplified Chinese; a key left out shows the English above.
+[translations."zh-Hans"]
+name = "夸克网盘助手"
 description = "管理你的夸克网盘：上传、列文件、创建分享、下载和整理"
 capabilities = [
   "列出目录、查看文件信息、查看我的分享",
@@ -21,10 +45,3 @@ examples = [
   "给 /资源/素材包.zip 创建一个 7 天有效、带提取码的分享",
   "看看我现在有哪些分享",
 ]
-# What it needs from you; setup asks for it, one step at a time.
-requires = [
-  "夸克网盘账号：助手打开一个 Firefox 窗口（没有 Firefox 时用 Chrome），你扫码登录即可，登录信息只保存在本机 ~/.config/kuake/",
-]
-# false until its setup is done: the page offers to set it up.
-ready = false
-# Requests only: no routines.

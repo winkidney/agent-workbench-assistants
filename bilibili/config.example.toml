@@ -4,8 +4,11 @@
 # biliup's cookie file, written by `biliup -u <path> login` (QR code).
 cookie_file = "bilibili-cookies.json"
 
-# The biliup binary: a name on PATH or an absolute path.
-biliup = "~/.local/bin/biliup"
+# The biliup binary. Without it the scripts use `biliup` on PATH, then
+# ~/.local/bin/biliup (where the install puts it; prefer that). config.toml
+# is synced to every computer you have: set this only to a path or name that
+# is the same on all of them (a path missing on one computer is skipped there).
+# biliup = "<path>"
 
 # The user's content directions. Drafts, packaging advice and topic
 # brainstorming all start from these.
@@ -24,11 +27,12 @@ search_days = 30
 # How many results to keep per list.
 limit = 20
 
-# Partition rankings to read: new partition id (tid_v2) = name.
-# An example (games, knowledge, AI, tech): change them to the partitions of
-# the user's own directions (ids in .agents/skills/bilibili-api).
-[trends.rankings]
-1008 = "游戏"
-1010 = "知识"
-1011 = "人工智能"
-1012 = "科技数码"
+# Partition rankings to read: new partition id (tid_v2) = name. Without
+# this table only the overall ranking (rid 0, 全站) is read. Set it to the
+# partitions of the user's own directions (ids in .agents/skills/bilibili-api);
+# for example games, knowledge, AI and tech:
+# [trends.rankings]
+# 1008 = "游戏"
+# 1010 = "知识"
+# 1011 = "人工智能"
+# 1012 = "科技数码"

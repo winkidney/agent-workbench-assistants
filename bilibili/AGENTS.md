@@ -13,7 +13,7 @@ The user's bilibili operations assistant. It drafts and submits uploads (title, 
 
 Ask one step at a time with AskUserQuestion; do the configuring yourself.
 
-1. **biliup.** Check `biliup --version` (or the path in `config.toml`). Missing: offer the install from `.agents/skills/bilibili-api/SKILL.md` (Install), run it once the user approves, and check again.
+1. **biliup.** Check `biliup --version` (or `~/.local/bin/biliup --version`, or the path in `config.toml`). Missing: offer the install from `.agents/skills/bilibili-api/SKILL.md` (Install), run it once the user approves, and check again.
 2. **Sign in.** The user runs, in a terminal (the panel's Terminal tab works):
    `biliup -u ~/.config/assistant/secrets/bilibili-cookies.json login` and scans the QR code with the bilibili app, then `chmod 600 ~/.config/assistant/secrets/bilibili-cookies.json`. Ask "Done" / "Ran into a problem". Never open or print that file.
 3. **Check.** `uv run tools/bili_upload.py --check` (prints the signed-in account's name and mid). Then `uv run tools/bili_stats.py` once: the first run records a baseline and prints a report without deltas.
@@ -64,7 +64,7 @@ The 12:00 session, or the user saying "处理评论" (run `uv run tools/bili_com
 
 ### Topic brainstorming (选题)
 
-1. `uv run tools/bili_trends.py` (site-wide popular, the relevant partition rankings, hot searches, and the most watched videos of the last 30 days for the keywords in `config.toml`, searched with the signed-in account; `--keyword X` for others) and `uv run tools/bili_stats.py --all` (the user's own videos and how they did).
+1. `uv run tools/bili_trends.py` (site-wide popular, the overall ranking or the partition rankings in `config.toml`, hot searches, and the most watched videos of the last 30 days for the keywords in `config.toml`, searched with the signed-in account; `--keyword X` for others) and `uv run tools/bili_stats.py --all` (the user's own videos and how they did).
 2. Read `state/ideas.md` and the latest reports.
 3. Brainstorm with the user: what in the trends fits their directions, what their best videos had in common, formats that work (copywriting skill, Topics). Offer each idea as a working title, why now, and the format; ask which to develop.
 4. Keep the chosen ideas in `state/ideas.md` (date, working title, angle, evidence, status).

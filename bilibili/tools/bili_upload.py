@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -31,7 +30,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bili_common import BiliError, Client, cookie_path, load_config, read_cookies  # noqa: E402
+from bili_common import BiliError, Client, cookie_path, find_biliup, load_config, read_cookies  # noqa: E402
 
 TITLE_MAX = 80
 DESC_MAX = 2000
@@ -164,15 +163,8 @@ def mark_submitted(path: Path, bvid: str, when: str) -> None:
     path.write_text("\n".join(head + lines) + "\n", encoding="utf-8")
 
 
-def find_biliup(config: dict) -> str | None:
-    b = config.get("biliup", "biliup")
-    return shutil.which(str(Path(b).expanduser())) if b else None
-
-
 def check(config: dict) -> str:
     b = find_biliup(config)
-    if not b:
-        raise BiliError("没找到 biliup：先安装（见 .agents/skills/bilibili-api/SKILL.md 的 Install）")
     ver = subprocess.run([b, "--version"], capture_output=True, text=True, timeout=30).stdout.strip()
     cookies = read_cookies(cookie_path(config))
     d = Client(cookies).get_json("https://api.bilibili.com/x/web-interface/nav").get("data") or {}
@@ -187,8 +179,6 @@ def submit(path: Path, config: dict) -> str:
     if errs:
         raise BiliError("草稿有问题，先修正：" + "；".join(errs))
     b = find_biliup(config)
-    if not b:
-        raise BiliError("没找到 biliup：先安装（见 .agents/skills/bilibili-api/SKILL.md 的 Install）")
     cpath = cookie_path(config)
     read_cookies(cpath)  # refuses a missing or too-open file before uploading
     proc = subprocess.run(build_command(d, path.parent, b, cpath), capture_output=True, text=True)

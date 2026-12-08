@@ -25,7 +25,7 @@ Each works with Claude Code and Codex: one procedure (`AGENTS.md`) and one set o
 
 ## Quick start
 
-**Requirements:** [Agent Workbench](https://github.com/winkidney/agent-workbench) v0.7.35 or later with its assistants set up, the [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and/or [Codex](https://github.com/openai/codex) CLI logged in, and [uv](https://docs.astral.sh/uv/) for the scripts.
+**Requirements:** [Agent Workbench](https://github.com/winkidney/agent-workbench) v0.7.59 or later with its assistants set up, the [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and/or [Codex](https://github.com/openai/codex) CLI logged in, and [uv](https://docs.astral.sh/uv/) for the scripts.
 
 1. In Agent Workbench, open **Settings → Assistants → Add from a catalog** and click **Browse**. This catalog is the default.
 2. Pick an assistant, choose its folder name and agent, and click **Install**.
@@ -62,6 +62,8 @@ mail/
 ├── .agents/skills/         its skills, read by Claude Code and Codex
 └── .claude/settings.json   optional: what Claude may and may not use
 ```
+
+The card (`name`, `description`, `capabilities`, `examples`) is written in English; an optional `[translations."zh-Hans"]` table at the end of `assistant.toml` gives it in another language.
 
 Everything else in an installed assistant's folder (`settings.toml`, `AGENTS.local.md`, `config.toml`, `state/`, `log.md`, `raw/`, …) is yours and never comes from here. The full rules are in Agent Workbench's [ADR 0031](https://github.com/winkidney/agent-workbench/blob/main/docs/adr/0031-assistants-install-from-catalogs.md).
 

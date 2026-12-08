@@ -5,11 +5,13 @@
 # ///
 """Site-wide trends on bilibili, for topic brainstorming.
 
-  uv run tools/bili_trends.py                  popular, partition rankings, hot searches, keyword searches
+  uv run tools/bili_trends.py                  popular, rankings, hot searches, keyword searches
   uv run tools/bili_trends.py --keyword Godot  only a search for this keyword (repeatable)
   uv run tools/bili_trends.py --no-search      skip the keyword searches
 
-Popular lists, rankings and hot searches are fetched anonymously. The
+Rankings are the overall one, or the partitions in config.toml
+([trends.rankings], tid_v2 = name). Popular lists, rankings and hot searches
+are fetched anonymously. The
 keyword searches use the user's sign-in (the biliup cookie file in
 config.toml; the user chose this on 2026-11-27, since anonymous search is
 blocked by risk control), falling back to anonymous when there is none. They
@@ -33,7 +35,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bili_common import RAW, BiliError, Client, cookie_path, fmt_num, load_config, read_cookies, strip_em  # noqa: E402
 
 API = "https://api.bilibili.com/x/web-interface/"
-DEFAULT_RANKS = {1008: "游戏", 1010: "知识", 1011: "人工智能", 1012: "科技数码"}
+# The overall ranking; [trends.rankings] in config.toml replaces it with
+# partition rankings (tid_v2 = name).
+DEFAULT_RANKS = {0: "全站"}
+
+
+def rankings_to_read(cfg: dict) -> dict[int, str]:
+    """[trends.rankings] (tid_v2 = name) when set, else the overall ranking."""
+    return {int(k): str(v) for k, v in (cfg.get("rankings") or {}).items()} or dict(DEFAULT_RANKS)
 
 
 def video_row(v: dict) -> dict:
@@ -108,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg = config.get("trends", {})
         limit = int(cfg.get("limit", 20))
         days = int(cfg.get("search_days", 30))
-        ranks = {int(k): v for k, v in (cfg.get("rankings") or {}).items()} or DEFAULT_RANKS
+        ranks = rankings_to_read(cfg)
         now = time.time()
         client = Client()
         out: dict = {"time": now}
@@ -121,7 +130,8 @@ def main(argv: list[str] | None = None) -> int:
             for rid, name in ranks.items():
                 rows = ranking(client, rid, limit)
                 out["rankings"][name] = rows
-                lines.append(f"## {name}区排行榜（rid {rid}，前 {len(rows)}）")
+                title = f"{name}排行榜" if rid == 0 else f"{name}区排行榜"
+                lines.append(f"## {title}（rid {rid}，前 {len(rows)}）")
                 lines += [line(r, now) for r in rows]
             out["hot"] = hot_searches(client, limit)
             lines.append("## 热搜词")

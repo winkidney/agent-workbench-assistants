@@ -25,7 +25,7 @@
 
 ## 快速开始
 
-**前提：** 已安装 [Agent Workbench](https://github.com/winkidney/agent-workbench) v0.7.35 或更新版本并设置好助手；[Claude Code](https://docs.anthropic.com/en/docs/claude-code) 或 [Codex](https://github.com/openai/codex) 至少一个已登录；脚本需要 [uv](https://docs.astral.sh/uv/)。
+**前提：** 已安装 [Agent Workbench](https://github.com/winkidney/agent-workbench) v0.7.59 或更新版本并设置好助手；[Claude Code](https://docs.anthropic.com/en/docs/claude-code) 或 [Codex](https://github.com/openai/codex) 至少一个已登录；脚本需要 [uv](https://docs.astral.sh/uv/)。
 
 1. 在 Agent Workbench 打开 **Settings → Assistants → Add from a catalog**，点 **Browse**。这个目录是默认的。
 2. 挑一个助手，选好文件夹名和 agent，点 **Install**。
@@ -62,6 +62,8 @@ mail/
 ├── .agents/skills/         技能，Claude Code 和 Codex 都读
 └── .claude/settings.json   可选：Claude 能用什么、不能用什么
 ```
+
+卡片（`name`、`description`、`capabilities`、`examples`）用英文写；`assistant.toml` 末尾可选的 `[translations."zh-Hans"]` 表给出中文版本，缺的字段显示英文。
 
 已安装助手文件夹里的其他东西（`settings.toml`、`AGENTS.local.md`、`config.toml`、`state/`、`log.md`、`raw/`……）都是你的，不会来自这里。完整规则见 Agent Workbench 的 [ADR 0031](https://github.com/winkidney/agent-workbench/blob/main/docs/adr/0031-assistants-install-from-catalogs.md)。
 

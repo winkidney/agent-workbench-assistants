@@ -14,6 +14,7 @@ import hashlib
 import http.client
 import json
 import os
+import shutil
 import socket
 import time
 import tomllib
@@ -101,6 +102,31 @@ def cookie_path(config: dict, folder: Path | None = None) -> Path:
     name = config.get("cookie_file", "bilibili-cookies.json")
     p = Path(name).expanduser()
     return p if p.is_absolute() else (folder or SECRETS) / name
+
+
+INSTALL_HINT = "先安装（见 .agents/skills/bilibili-api/SKILL.md 的 Install）"
+
+
+def find_biliup(config: dict, home: Path | None = None) -> str:
+    """The biliup to run on this computer. config.toml is synced to all the
+    user's computers, so a configured `biliup` that does not exist here is
+    skipped (it may be another computer's), not an error. In order: the
+    configured path or name, `biliup` on PATH, ~/.local/bin/biliup (where
+    the bilibili-api skill installs it; biliup.exe on Windows). None of
+    them: BiliError pointing to the install steps."""
+    b = str(config.get("biliup") or "").strip()
+    if b:
+        found = shutil.which(str(Path(b).expanduser()))
+        if found:
+            return found
+    found = shutil.which("biliup")
+    if found:
+        return found
+    local = (home or Path.home()) / ".local" / "bin" / ("biliup.exe" if os.name == "nt" else "biliup")
+    if local.is_file() and os.access(local, os.X_OK):
+        return str(local)
+    where = f"config.toml 的 biliup（{b}）、PATH、{local}" if b else f"PATH、{local}"
+    raise BiliError(f"没找到 biliup（找过 {where}）：{INSTALL_HINT}")
 
 
 def login_hint(path: Path) -> str:

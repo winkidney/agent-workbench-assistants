@@ -1,6 +1,6 @@
-# 日程助手: settings Agent Workbench reads. After editing, run
+# Calendar: settings Agent Workbench reads. After editing, run
 # `agent-workbench assistant reload` (or Reload assistants in Moss's menu).
-name = "日程助手"
+name = "Calendar"
 agent = "claude"
 icon = "calendar"
 # One ongoing conversation: what is on today carries through the day.
@@ -9,11 +9,11 @@ memory = "state"
 # What the page shows about it (its home card): one line on what it does,
 # what it can do, and requests to try. Keep them true when the procedure
 # changes.
-description = "查询和添加日程，并围绕日程设置提醒和准备任务。"
-capabilities = ["回答今天、明天、本周有什么安排", "经你批准后添加日程", "工作日早上报告当天日程", "日程开始前 15 分钟通知"]
-examples = ["今天有什么安排？", "明天下午 3 点加一个 1 小时的会议", "周五的评审前一天提醒我准备"]
+description = "Looks up and adds calendar events, and sets reminders and preparation tasks around them."
+capabilities = ["Answers what is on today, tomorrow or this week", "Adds events once you approve", "Reports the day's events on weekday mornings", "Notifies you 15 minutes before an event starts"]
+examples = ["What's on today?", "Add a 1-hour meeting tomorrow at 3 pm", "Remind me the day before Friday's review to prepare"]
 # What it needs from you; setup asks for it, one step at a time.
-requires = ["日历：Google 日历（OAuth 客户端 + 一次网页授权）、CalDAV 账号（应用专用密码）、私有 iCal 地址，或 Claude 的 Google 日历连接器，任选其一"]
+requires = ["A calendar, any one of: Google Calendar (an OAuth client and one sign-in in the browser), a CalDAV account (app password), a private iCal address, or Claude's Google Calendar connector"]
 # false until its setup is done: the page offers to set it up.
 ready = false
 
@@ -54,3 +54,10 @@ every = "10m"
 command = "uv run tools/cal.py upcoming --within 15m"
 notify_on_output = true
 enabled = false
+
+# The card in Simplified Chinese; a key left out shows the English above.
+[translations."zh-Hans"]
+name = "日程助手"
+description = "查询和添加日程，并围绕日程设置提醒和准备任务。"
+capabilities = ["回答今天、明天、本周有什么安排", "经你批准后添加日程", "工作日早上报告当天日程", "日程开始前 15 分钟通知"]
+examples = ["今天有什么安排？", "明天下午 3 点加一个 1 小时的会议", "周五的评审前一天提醒我准备"]

@@ -192,8 +192,12 @@ def save(cookies: list[dict]) -> int:
     for k in ("KUAKE_PUS", "KUAKE_PUUS"):
         env.pop(k, None)
     env["KUAKE_COOKIE"] = cookie_header(cookies)
-    r = subprocess.run([str(binary), "auth", "save"], env=env, stdin=subprocess.DEVNULL,
-                       capture_output=True, text=True)
+    try:
+        r = subprocess.run([str(binary), "auth", "save"], env=env, stdin=subprocess.DEVNULL,
+                           capture_output=True, text=True)
+    except OSError as e:
+        print(kuake.start_failed(binary, e).replace("kuake.py:", "login.py:", 1), file=sys.stderr)
+        return 1
     try:
         res = json.loads(r.stdout)
         ok, msg = bool(res.get("success")), scrub(str(res.get("message", "")), cookies)

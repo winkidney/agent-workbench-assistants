@@ -127,6 +127,19 @@ class Save(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertNotIn("SECRET", out)
 
+    def test_binary_that_will_not_start(self):
+        err = io.StringIO()
+        with mock.patch.object(login.kuake, "install", return_value=Path("/bin/kuake")), \
+             mock.patch.object(login.kuake, "load_config", return_value={}), \
+             mock.patch.object(login.subprocess, "run", side_effect=OSError(8, "Exec format error")), \
+             mock.patch.object(login.kuake.platform, "system", return_value="Darwin"), \
+             mock.patch.object(login.kuake.platform, "machine", return_value="arm64"), \
+             mock.patch("sys.stderr", err):
+            self.assertEqual(login.save(COOKIES), 1)
+        self.assertIn("login.py: could not start kuake", err.getvalue())
+        self.assertIn("softwareupdate --install-rosetta", err.getvalue())
+        self.assertNotIn("SECRET", err.getvalue())
+
     def test_failure_reported(self):
         rc, out, _ = self.run_save(json.dumps({"success": False, "message": "bad"}), code=1)
         self.assertEqual(rc, 1)

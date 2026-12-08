@@ -3,10 +3,37 @@
 
 [kuake]
 # Pinned release of github.com/zhangjingwei/kuake_cli (unofficial, AGPL-3.0).
-# Changing the version needs a new sha256, checked by hand against the
-# release's published digest; kuake never updates itself.
+# Changing the version needs a new sha256 for every build below, checked by
+# hand against the release's published digest; kuake never updates itself.
 version = "v1.6.0"
+# Where the binary is kept, relative to this folder (not in git); ".exe" is
+# added on Windows.
+binary = "bin/kuake-v1.6.0"
+# config.toml is synced to every computer you have, so it names none of them:
+# tools/kuake.py picks the build for the OS and architecture it runs on.
+
+# A platform without a build of its own = a build that runs there. Each line
+# applies only on the platform it names. Upstream publishes no darwin-arm64
+# build of kuake; Apple silicon runs the Intel one under Rosetta 2.
+[kuake.fallback]
+"darwin-arm64" = "darwin-amd64"
+
+# The builds upstream publishes for this version, as "<os>-<arch>". A
+# computer with neither a build nor a fallback here gets a message saying so.
+# When config.toml has no [kuake.builds] (an install from before these), the
+# builds in the catalog's config.example.toml are used.
+[kuake.builds.linux-amd64]
 url = "https://github.com/zhangjingwei/kuake_cli/releases/download/v1.6.0/kuake-v1.6.0-linux-amd64"
 sha256 = "a1268cf900d3147ee8520859ea3ba6144bf8eae3579d6f1d74cb54fadafd33df"
-# Where the binary is kept, relative to this folder (not in git).
-binary = "bin/kuake-v1.6.0"
+
+[kuake.builds.linux-arm64]
+url = "https://github.com/zhangjingwei/kuake_cli/releases/download/v1.6.0/kuake-v1.6.0-linux-arm64"
+sha256 = "37fda6bf42731e56b5facb5795384e15cbf8ddb192c13c4c6994f9aa9055cb80"
+
+[kuake.builds.darwin-amd64]
+url = "https://github.com/zhangjingwei/kuake_cli/releases/download/v1.6.0/kuake-v1.6.0-darwin-amd64"
+sha256 = "5a1fc72bd4eb4c8c834664b59772d3a7face7c1df200d559210b0db0860f7278"
+
+[kuake.builds.windows-amd64]
+url = "https://github.com/zhangjingwei/kuake_cli/releases/download/v1.6.0/kuake-v1.6.0-windows-amd64.exe"
+sha256 = "f06dadae867af0042d8ced0b4e8a0289b82b6ddfe1ab6f1f346a490dade08065"

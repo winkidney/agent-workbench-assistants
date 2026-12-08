@@ -1,6 +1,6 @@
-# 邮件助手: settings Agent Workbench reads. After editing, run
+# Mail: settings Agent Workbench reads. After editing, run
 # `agent-workbench assistant reload` (or Reload assistants in Moss's menu).
-name = "邮件助手"
+name = "Mail"
 # claude or codex
 agent = "claude"
 icon = "mail"
@@ -10,11 +10,11 @@ memory = "state"
 # What the page shows about it (its home card): one line on what it does,
 # what it can do, and requests to try. Keep them true when the procedure
 # changes.
-description = "每 30 分钟只读获取一个或多个邮箱的新邮件，静默存到本地、默认不提醒；你打开助手时可以让它整理新邮件，每天早上它汇总所有还没读的邮件，逐项问你怎么处理（标记已读、起草回复或忽略）；回复和新邮件由你逐字审阅批准后才发出，不会移动或删除邮件。"
-capabilities = ["通过 IMAP 只读获取多个邮箱的新邮件，获取时不标记已读，默认静默不提醒（可为检查打开提醒）", "每天 10 点提醒你：整理白天还没整理的邮件，汇总所有还没读的邮件，等你说怎么处理（如全部标为已读）", "raw/mail/preview.md 列出所有邮件：未整理的标为 new，服务器上未读的标为 unread", "你让它整理时，助手在会话里整理新邮件，并逐封问你：标记已读、起草回复还是忽略", "分类：需回复、待办、知悉、可疑", "把待办和截止时间记进清单", "起草回复或新邮件，你审阅批准后由助手通过 SMTP 发出", "按你点名把邮件标为已读、未读或星标"]
-examples = ["有新邮件吗？帮我整理一下", "今天有什么需要我处理的邮件？", "还有哪些邮件没读？", "帮我起草给 Ana 的回复，我看过再发", "这封邮件可疑吗？", "把今天的通知类邮件都标成已读"]
+description = "Quietly fetches new mail from one or more mailboxes every 30 minutes, read-only; sorts it when you ask and sums up unread mail each morning. Sends only what you approve; never moves or deletes mail."
+capabilities = ["Fetches new mail from several mailboxes over IMAP, read-only and without marking it read; quiet by default (notifications can be turned on)", "At 10:00 every day: sorts mail not sorted yet, sums up all unread mail, and waits for what you want done (such as marking it all read)", "raw/mail/preview.md lists all mail: unsorted messages marked new, those unread on the server marked unread", "When you ask, sorts new mail in the conversation and asks about each message: mark read, draft a reply, or ignore", "Sorts into: needs a reply, to do, for your information, suspicious", "Records to-dos and deadlines in a list", "Drafts replies or new mail, and sends them over SMTP once you review and approve them", "Marks the mail you name as read, unread or starred"]
+examples = ["Any new mail? Sort it for me", "Which emails need me today?", "Which emails are still unread?", "Draft a reply to Ana; I'll read it before it goes", "Is this email suspicious?", "Mark today's notification emails as read"]
 # What it needs from you; setup asks for it, one step at a time.
-requires = ["一个或多个 IMAP 邮箱：地址（常见服务商自动识别服务器）和应用专用密码（用 secret.py 保存，不进对话）"]
+requires = ["One or more IMAP mailboxes: the address (common providers' servers are detected) and an app password (saved with secret.py, never in the conversation)"]
 # false until its setup is done: the page offers to set it up.
 ready = false
 
@@ -61,3 +61,10 @@ enabled = false
 daily = "10:00"
 command = "uv run tools/fetch.py unread"
 message = "The mail still unread is listed below. Sort what is not sorted yet and summarize it all as .agents/skills/daily-summary/SKILL.md says, then ask me what to do with it."
+
+# The card in Simplified Chinese; a key left out shows the English above.
+[translations."zh-Hans"]
+name = "邮件助手"
+description = "每 30 分钟只读获取一个或多个邮箱的新邮件，静默存到本地、默认不提醒；你打开助手时可以让它整理新邮件，每天早上它汇总所有还没读的邮件，逐项问你怎么处理（标记已读、起草回复或忽略）；回复和新邮件由你逐字审阅批准后才发出，不会移动或删除邮件。"
+capabilities = ["通过 IMAP 只读获取多个邮箱的新邮件，获取时不标记已读，默认静默不提醒（可为检查打开提醒）", "每天 10 点提醒你：整理白天还没整理的邮件，汇总所有还没读的邮件，等你说怎么处理（如全部标为已读）", "raw/mail/preview.md 列出所有邮件：未整理的标为 new，服务器上未读的标为 unread", "你让它整理时，助手在会话里整理新邮件，并逐封问你：标记已读、起草回复还是忽略", "分类：需回复、待办、知悉、可疑", "把待办和截止时间记进清单", "起草回复或新邮件，你审阅批准后由助手通过 SMTP 发出", "按你点名把邮件标为已读、未读或星标"]
+examples = ["有新邮件吗？帮我整理一下", "今天有什么需要我处理的邮件？", "还有哪些邮件没读？", "帮我起草给 Ana 的回复，我看过再发", "这封邮件可疑吗？", "把今天的通知类邮件都标成已读"]

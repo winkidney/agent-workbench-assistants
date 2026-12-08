@@ -23,5 +23,6 @@ for t in */tools/test_*.py; do (cd "${t%%/tools/*}" && uv run "tools/${t##*/}") 
 - **Safe by default.** New routines ship with `enabled = false` and the assistant with `ready = false`. Anything that sends, posts, deletes or spends asks the user first. Secrets are read from files the user saves with `secret.py`, never asked for in the conversation.
 - **Scripts.** Python with inline `uv` metadata (`#!/usr/bin/env -S uv run --script`), standard library where possible, with a test.
 - **Keep the card true.** `description`, `capabilities`, `examples` and `requires` in `assistant.toml` say what the assistant really does.
+- **Cards in English.** `name`, `description`, `capabilities`, `examples` and `requires` in `assistant.toml` are written in English. A translation goes in an optional table at the end of the file, such as `[translations."zh-Hans"]` (or `"zh-Hant"`), with any of `name`, `description`, `capabilities` and `examples`; a key left out shows the English. `requires` is not translated. In both, `description` and each list item are one line of at most 200 characters, and a list has at most 12 items.
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/), for example `fix(mail): keep unread flags when fetching`.

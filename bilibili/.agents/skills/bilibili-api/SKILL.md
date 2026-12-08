@@ -13,21 +13,56 @@ Researched on 2026-11-27.
 ## Install biliup (needs the user's approval)
 
 - **Latest version:** v1.3.5 (2026-11-06), from https://github.com/biliup/biliup/releases. biliup-rs is archived and has been merged into this repository.
-- **Linux x86_64:**
+- **Release archives** (`biliupR-$V-<target>`), one per platform. First check the names with `gh release view $V -R biliup/biliup`. For v1.3.5:
+
+  | Computer | `<target>` |
+  | --- | --- |
+  | Linux x86_64 | `x86_64-linux.tar.xz` (also `x86_64-linux-musl.tar.xz`) |
+  | Linux arm64 | `aarch64-linux.tar.xz` |
+  | Linux 32-bit ARMv7 | `arm-linux.tar.xz` (ARMv7, soft-float ABI: needs `/lib/ld-linux.so.3`; nothing for ARMv6) |
+  | macOS Apple silicon | `aarch64-macos.tar.xz` |
+  | macOS Intel | `x86_64-macos.tar.xz` |
+  | Windows x86_64 | `x86_64-windows.zip` (also an `.msi` and a `-setup.exe` installer) |
+
+  Each archive has the `biliup` binary (`biliup.exe` on Windows) in a folder of the same name, beside `render-tools/`.
+- **Linux and macOS:** pick the target from `uname -sm` and install to `~/.local/bin/biliup` (the scripts look there after PATH, so `config.toml` needs nothing):
 
   ```sh
-  V=v1.3.5; cd "$(mktemp -d)"
-  curl -fsSLO "https://github.com/biliup/biliup/releases/download/$V/biliupR-$V-x86_64-linux.tar.xz"
-  tar xf biliupR-$V-x86_64-linux.tar.xz
+  V=v1.3.5
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) T=x86_64-linux ;;
+    Linux-aarch64|Linux-arm64) T=aarch64-linux ;;
+    Linux-armv7l) T=arm-linux ;;
+    Darwin-arm64) T=aarch64-macos ;;
+    Darwin-x86_64) T=x86_64-macos ;;
+    *) echo "biliup $V has no build for $(uname -sm)"; exit 1 ;;
+  esac
+  cd "$(mktemp -d)"
+  curl -fsSLO "https://github.com/biliup/biliup/releases/download/$V/biliupR-$V-$T.tar.xz"
+  tar xf "biliupR-$V-$T.tar.xz"
+  mkdir -p ~/.local/bin
   install -m 755 "$(find . -name biliup -type f | head -1)" ~/.local/bin/biliup
   ~/.local/bin/biliup --version
   ```
 
-  First check the asset name with `gh release view $V -R biliup/biliup`. There is also a `-musl` build.
+  Run it in a subshell (`bash -c '…'`) so `exit` ends only the script. On macOS, if Gatekeeper blocks the binary, `xattr -d com.apple.quarantine ~/.local/bin/biliup`.
+- **Windows (PowerShell):**
+
+  ```powershell
+  $V = "v1.3.5"; $T = "x86_64-windows"
+  $D = New-Item -ItemType Directory -Path (Join-Path $env:TEMP "biliup-$V-$([guid]::NewGuid())")
+  Invoke-WebRequest "https://github.com/biliup/biliup/releases/download/$V/biliupR-$V-$T.zip" -OutFile "$D\biliup.zip"
+  Expand-Archive "$D\biliup.zip" -DestinationPath $D -Force
+  $Bin = Join-Path $HOME ".local\bin"; New-Item -ItemType Directory -Force -Path $Bin | Out-Null
+  Copy-Item -Force (Get-ChildItem $D -Recurse -Filter biliup.exe | Select-Object -First 1).FullName $Bin
+  & "$Bin\biliup.exe" --version
+  ```
+
+  The scripts find `~\.local\bin\biliup.exe` there by themselves. There is no Windows arm64 build.
 - **Other ways:**
   - `npm i -g @biliup/cli`.
   - Not the PyPI `biliup` package: it now holds only the Python bindings and has no `biliup` command.
-- **Config:** `config.toml` → `biliup` is the binary's path.
+- **Where the scripts look:** `biliup` in `config.toml` if that path or name exists on this computer, else `biliup` on PATH, else `~/.local/bin/biliup` (`biliup.exe` on Windows). `config.toml` is synced to all the user's computers, so prefer installing to `~/.local/bin` and set `biliup` only for a location that is the same on every computer; a configured path missing on one computer is skipped there.
 
 ## Sign-in
 

@@ -4,6 +4,7 @@
 # ///
 """Tests for kuake.py (no network, no kuake binary): uv run tools/test_kuake.py"""
 import hashlib
+import io
 import os
 import subprocess
 import sys
@@ -136,6 +137,13 @@ class Main(Base):
 
 
 class Install(Base):
+    def setUp(self):
+        super().setUp()
+        # These configs are the old single linux-amd64 build: test as that computer.
+        patcher = mock.patch.object(kuake, "platform_key", return_value="linux-amd64")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def fake_download(self, data):
         fake = mock.MagicMock()
         fake.__enter__.return_value.read.side_effect = [data, b""]
@@ -173,6 +181,132 @@ class Install(Base):
         self.assertIn("warning", "".join(c.args[0] for c in err.write.call_args_list))
         self.assertEqual((self.dir / "bin" / "k").read_bytes(), data)
 
+
+class Platform(unittest.TestCase):
+    BUILDS = {
+        "linux-amd64": {"url": "https://example.invalid/linux-amd64", "sha256": "a" * 64},
+        "linux-arm64": {"url": "https://example.invalid/linux-arm64", "sha256": "b" * 64},
+        "darwin-amd64": {"url": "https://example.invalid/darwin-amd64", "sha256": "c" * 64},
+        "windows-amd64": {"url": "https://example.invalid/windows-amd64.exe", "sha256": "d" * 64},
+    }
+    EXAMPLE = {"version": "v2", "binary": "bin/kuake-v2", "builds": BUILDS, "fallback": {"darwin-arm64": "darwin-amd64"}}
+    OLD = {"version": "v1", "binary": "bin/kuake-v1", "url": "https://example.invalid/old", "sha256": "e" * 64}
+
+    def cfg(self, **extra):
+        return {"version": "v1", "binary": "bin/k", "builds": self.BUILDS, **extra}
+
+    def pick(self, cfg, key, example=None):
+        return kuake.select_build(cfg, key, self.EXAMPLE if example is None else example)
+
+    def test_platform_names(self):
+        for system, machine, key in (("Linux", "x86_64", "linux-amd64"), ("Linux", "aarch64", "linux-arm64"),
+                                     ("Darwin", "arm64", "darwin-arm64"), ("Darwin", "x86_64", "darwin-amd64"),
+                                     ("Windows", "AMD64", "windows-amd64"), ("Windows", "ARM64", "windows-arm64")):
+            self.assertEqual(kuake.platform_key(system, machine), key)
+
+    def test_unknown_platform_is_a_clear_message(self):
+        with self.assertRaises(SystemExit) as e:
+            kuake.platform_key("FreeBSD", "x86_64")
+        self.assertIn("no build", str(e.exception))
+        with self.assertRaises(SystemExit):
+            kuake.platform_key("Linux", "riscv64")
+
+    def test_picks_build_for_platform(self):
+        got = self.pick(self.cfg(), "linux-arm64")
+        self.assertEqual((got["url"], got["sha256"], got["binary"]), (self.BUILDS["linux-arm64"]["url"], "b" * 64, "bin/k"))
+
+    def test_windows_binary_gets_exe(self):
+        self.assertEqual(self.pick(self.cfg(), "windows-amd64")["binary"], "bin/k.exe")
+
+    def test_fallback_applies_only_on_its_platform(self):
+        cfg = self.cfg(fallback={"darwin-arm64": "darwin-amd64"})
+        self.assertEqual(self.pick(cfg, "darwin-arm64")["sha256"], "c" * 64)
+        self.assertEqual(self.pick(cfg, "linux-amd64")["sha256"], "a" * 64)
+        self.assertEqual(self.pick(cfg, "linux-arm64")["sha256"], "b" * 64)
+
+    def test_fallback_from_example_when_config_has_none(self):
+        self.assertEqual(self.pick(self.cfg(), "darwin-arm64")["sha256"], "c" * 64)
+
+    def test_missing_build_names_what_exists(self):
+        with self.assertRaises(SystemExit) as e:
+            self.pick(self.cfg(fallback={}), "darwin-arm64")
+        msg = str(e.exception)
+        self.assertIn("no darwin-arm64 build", msg)
+        self.assertIn("linux-amd64", msg)
+        self.assertIn('"darwin-arm64" = "darwin-amd64"', msg)
+        with self.assertRaises(SystemExit) as e:
+            self.pick(self.cfg(), "windows-arm64")
+        self.assertIn("no windows-arm64 build", str(e.exception))
+
+    def test_old_config_unchanged_on_linux_amd64(self):
+        self.assertEqual(self.pick(self.OLD, "linux-amd64"), self.OLD)
+
+    def test_old_config_elsewhere_uses_example_builds(self):
+        got = self.pick(self.OLD, "linux-arm64")
+        self.assertEqual((got["url"], got["sha256"], got["binary"]), (self.BUILDS["linux-arm64"]["url"], "b" * 64, "bin/kuake-v2"))
+        self.assertEqual(self.pick(self.OLD, "darwin-arm64")["sha256"], "c" * 64)
+        self.assertEqual(self.pick(self.OLD, "windows-amd64")["binary"], "bin/kuake-v2.exe")
+
+    def test_old_config_with_no_example_build_is_a_clear_message(self):
+        with self.assertRaises(SystemExit) as e:
+            self.pick(self.OLD, "darwin-arm64", {**self.EXAMPLE, "fallback": {}})
+        self.assertIn("no darwin-arm64 build", str(e.exception))
+        with self.assertRaises(SystemExit) as e:
+            self.pick(self.OLD, "linux-arm64", {})
+        self.assertIn("no linux-arm64 build", str(e.exception))
+
+    def test_config_builds_win_over_example(self):
+        mine = {"linux-arm64": {"url": "https://example.invalid/mine", "sha256": "f" * 64}}
+        self.assertEqual(self.pick(self.cfg(builds=mine), "linux-arm64")["sha256"], "f" * 64)
+
+    def test_example_config(self):
+        import tomllib
+        with open(Path(__file__).resolve().parent.parent / "config.example.toml", "rb") as f:
+            cfg = tomllib.load(f)["kuake"]
+        got = kuake.select_build(cfg, "linux-amd64", {})
+        self.assertTrue(got["url"].endswith("kuake-v1.6.0-linux-amd64"))
+        self.assertEqual(got["sha256"], "a1268cf900d3147ee8520859ea3ba6144bf8eae3579d6f1d74cb54fadafd33df")
+        self.assertEqual(got["binary"], "bin/kuake-v1.6.0")
+        self.assertTrue(kuake.select_build(cfg, "darwin-arm64", {})["url"].endswith("darwin-amd64"))
+        self.assertEqual(kuake.load_example(), cfg)
+
+    def test_install_downloads_this_platforms_build(self):
+        data = b"binary"
+        builds = {"linux-arm64": {"url": "https://example.invalid/arm", "sha256": hashlib.sha256(data).hexdigest()}}
+        base = Path(tempfile.mkdtemp(dir="/tmp", prefix="kuaketest-"))
+        self.addCleanup(subprocess.run, ["rm", "-rf", str(base)], check=True)
+        fake = mock.MagicMock()
+        fake.__enter__.return_value.read.side_effect = [data, b""]
+        with mock.patch.object(kuake, "platform_key", return_value="linux-arm64"), \
+             mock.patch.object(kuake.urllib.request, "urlopen", return_value=fake) as urlopen:
+            path = kuake.install({"version": "v1", "binary": "bin/k", "builds": builds, "fallback": {}}, base)
+        self.assertEqual(urlopen.call_args.args[0], "https://example.invalid/arm")
+        self.assertEqual(path.read_bytes(), data)
+
+
+class StartFailure(unittest.TestCase):
+    def run_main(self, machine):
+        err = io.StringIO()
+        with mock.patch.object(kuake, "load_config", return_value={}), \
+             mock.patch.object(kuake, "install", return_value=Path("/bin/kuake-v1")), \
+             mock.patch.object(kuake.subprocess, "run", side_effect=OSError(86, "Bad CPU type in executable")), \
+             mock.patch.object(kuake.platform, "system", return_value=machine[0]), \
+             mock.patch.object(kuake.platform, "machine", return_value=machine[1]), \
+             mock.patch("sys.stderr", err):
+            rc = kuake.main(["list", "/"])
+        return rc, err.getvalue()
+
+    def test_no_traceback_and_rosetta_hint_on_apple_silicon(self):
+        rc, err = self.run_main(("Darwin", "arm64"))
+        self.assertEqual(rc, 1)
+        self.assertIn("could not start kuake-v1", err)
+        self.assertIn("softwareupdate --install-rosetta", err)
+
+    def test_no_rosetta_hint_elsewhere(self):
+        rc, err = self.run_main(("Linux", "x86_64"))
+        self.assertEqual(rc, 1)
+        self.assertIn("Bad CPU type", err)
+        self.assertNotIn("rosetta", err)
 
 if __name__ == "__main__":
     unittest.main()

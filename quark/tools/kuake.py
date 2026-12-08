@@ -4,7 +4,8 @@
 # ///
 """Run the pinned kuake CLI (Quark Drive) for this assistant.
 
-  uv run tools/kuake.py install        download the pinned binary, check its SHA-256
+  uv run tools/kuake.py install        download the pinned binary for this OS and
+                                       architecture, check its SHA-256
   uv run tools/kuake.py <kuake args>   run kuake; its JSON result goes to stdout
 
 Guards:
@@ -22,6 +23,7 @@ Hard links to a sensitive file cannot be recognised by path.
 """
 import hashlib
 import os
+import platform
 import subprocess
 import sys
 import tempfile
@@ -57,6 +59,76 @@ def load_config(path: Path = HERE / "config.toml") -> dict:
         return tomllib.load(f)["kuake"]
 
 
+OS_NAMES = {"linux": "linux", "darwin": "darwin", "windows": "windows"}
+ARCH_NAMES = {"x86_64": "amd64", "amd64": "amd64", "x64": "amd64", "aarch64": "arm64", "arm64": "arm64"}
+
+
+def platform_key(system: str | None = None, machine: str | None = None) -> str:
+    """This computer as upstream names its builds: linux-amd64, darwin-arm64, …"""
+    system = (system or platform.system()).lower()
+    machine = (machine or platform.machine()).lower()
+    os_name = OS_NAMES.get(system)
+    arch = ARCH_NAMES.get(machine)
+    if not os_name or not arch:
+        raise SystemExit(f"kuake.py: kuake has no build for this computer ({system or '?'} on {machine or '?'}); "
+                         "upstream publishes Linux, macOS and Windows builds for amd64 and arm64 only")
+    return f"{os_name}-{arch}"
+
+
+def load_example(path: Path = HERE / "config.example.toml") -> dict:
+    """[kuake] of the catalog's config.example.toml: always the current builds."""
+    try:
+        with open(path, "rb") as f:
+            return tomllib.load(f).get("kuake", {})
+    except FileNotFoundError:
+        return {}
+
+
+def select_build(cfg: dict, key: str | None = None, example: dict | None = None) -> dict:
+    """cfg with `url`, `sha256` and `binary` for this computer's build.
+
+    config.toml is synced to every computer the user has, so nothing in it
+    names one computer. Builds come from [kuake.builds."<os>-<arch>"] of
+    config.toml, else of config.example.toml (an install from before
+    per-platform builds has none). [kuake.fallback] maps a platform without
+    a build of its own to one that runs there ("darwin-arm64" =
+    "darwin-amd64": Rosetta); it applies only on the platform it names.
+    The old top-level url and sha256 are a linux-amd64 build, so they are
+    used as they are on linux-amd64 only."""
+    key = key or platform_key()
+    builds = cfg.get("builds")
+    if not builds:
+        if key == "linux-amd64" and cfg.get("url") and cfg.get("sha256"):
+            return cfg
+        ex = load_example() if example is None else example
+        # The example's version and binary name go with its builds.
+        cfg = {**ex, **({"fallback": cfg["fallback"]} if "fallback" in cfg else {})}
+        builds = cfg.get("builds") or {}
+    fallback = cfg.get("fallback")
+    if fallback is None:
+        fallback = (load_example() if example is None else example).get("fallback") or {}
+    target = key if key in builds else fallback.get(key)
+    build = builds.get(target) if target else None
+    if not build:
+        have = ", ".join(sorted(builds)) or "none"
+        hint = (' (an Apple silicon Mac can run the darwin-amd64 build under Rosetta: add "darwin-arm64" = "darwin-amd64" '
+                "under [kuake.fallback] in config.toml)") if key == "darwin-arm64" and "darwin-amd64" in builds else ""
+        raise SystemExit(f"kuake.py: kuake {cfg.get('version', '')} publishes no {key} build; builds: {have}{hint}")
+    binary = cfg["binary"]
+    if target.startswith("windows-") and not binary.lower().endswith(".exe"):
+        binary += ".exe"
+    return {**cfg, "url": build["url"], "sha256": build["sha256"], "binary": binary}
+
+
+def start_failed(binary: Path, err: OSError) -> str:
+    """A one-line reason a kuake binary did not start, with what to do."""
+    msg = f"kuake.py: could not start {binary.name}: {err.strerror or err}"
+    if platform.system() == "Darwin" and platform.machine().lower() == "arm64":
+        msg += ("; on Apple silicon the darwin-amd64 build needs Rosetta 2: "
+                "run `softwareupdate --install-rosetta` in a terminal, then try again")
+    return msg
+
+
 def sha256_of(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -66,6 +138,7 @@ def sha256_of(path: Path) -> str:
 
 
 def install(cfg: dict, base: Path = HERE) -> Path:
+    cfg = select_build(cfg)
     want = cfg["sha256"].strip().lower()
     binary = base / cfg["binary"]
     if binary.exists():
@@ -171,9 +244,8 @@ def child_env() -> dict:
 
 def main(argv: list[str]) -> int:
     if argv[:1] == ["install"]:
-        cfg = load_config()
-        binary = install(cfg)
-        print(f"kuake {cfg['version']} ready at {binary.relative_to(HERE)}")
+        binary = install(load_config())
+        print(f"kuake ready at {binary.relative_to(HERE)}")
         return 0
     if not argv:
         print(__doc__.strip(), file=sys.stderr)
@@ -183,7 +255,11 @@ def main(argv: list[str]) -> int:
         print(f"kuake.py: {refused}", file=sys.stderr)
         return 2
     binary = install(load_config())
-    return subprocess.run([str(binary), *args], env=child_env(), stdin=subprocess.DEVNULL).returncode
+    try:
+        return subprocess.run([str(binary), *args], env=child_env(), stdin=subprocess.DEVNULL).returncode
+    except OSError as e:
+        print(start_failed(binary, e), file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

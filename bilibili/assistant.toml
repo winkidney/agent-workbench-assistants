@@ -1,6 +1,6 @@
-# BILIBILI 运营助手: settings Agent Workbench reads. After editing, run
+# Bilibili: settings Agent Workbench reads. After editing, run
 # `agent-workbench assistant reload` (or Reload assistants in Moss's menu).
-name = "BILIBILI 运营助手"
+name = "Bilibili"
 # claude or codex
 agent = "claude"
 icon = "video"
@@ -14,27 +14,27 @@ memory = "state"
 # What the page shows about it (its home card): one line on what it does,
 # what it can do, and requests to try. Keep them true when the procedure
 # changes.
-description = "B 站运营助手：投稿、包装优化、每日运营报告、评论互动管理、选题头脑风暴"
+description = "Bilibili channel helper: uploads, packaging, a daily operations report, comment management and topic brainstorming"
 capabilities = [
-  "起草标题、简介、标签和分区，你批准后用 biliup 上传投稿",
-  "按 B 站的标签和标题规则诊断包装，提高封面点击率",
-  "每天 10:00 生成运营报告：粉丝增长、视频日增量、值得关注的变化",
-  "每天 12:00 整理新评论，用你的口吻草拟回复，你逐条确认后统一发送",
-  "结合你的稿件数据和全站热点，一起头脑风暴新选题",
-  "给已发布的视频加互动组件（投票、关联视频、互动引导、评分），你逐条批准后提交并回读核对",
+  "Drafts the title, description, tags and partition, and uploads with biliup once you approve",
+  "Diagnoses packaging against bilibili's tag and title rules to raise cover click-through",
+  "Writes an operations report every day at 10:00: follower growth, daily video gains, changes worth noting",
+  "Sorts new comments every day at 12:00 and drafts replies in your voice; sends them together once you confirm each",
+  "Brainstorms new topics with you from your own videos' numbers and site-wide trends",
+  "Adds interactive components to published videos (polls, related videos, prompts, ratings), each after your approval, and reads them back",
 ]
 examples = [
-  "投稿 ~/Videos/my-video.mp4",
-  "帮我优化最近一期视频的标题和封面",
-  "最近我关注的方向有什么热点？一起想想下期选题",
-  "看看昨天的运营数据",
-  "处理评论",
+  "Upload ~/Videos/my-video.mp4",
+  "Improve the title and cover of my latest video",
+  "What's trending in the areas I follow? Let's think about the next topic",
+  "Show me yesterday's channel numbers",
+  "Handle the comments",
 ]
 # What it needs from you: a signed-in CLI (gh), an MCP server, an API token,
 # an account. The page shows it; setup asks for it, one step at a time.
 requires = [
-  "biliup：命令行上传工具（可由助手安装）",
-  "B 站登录：在终端运行 biliup login 扫码，cookie 存在 ~/.config/assistant/secrets/bilibili-cookies.json（权限 600）",
+  "biliup: the command-line uploader (the assistant can install it)",
+  "Bilibili sign-in: run biliup login in a terminal and scan the QR code; the cookie is kept in ~/.config/assistant/secrets/bilibili-cookies.json (mode 600)",
 ]
 # false until its setup is done: the page offers to set it up.
 ready = false
@@ -90,3 +90,23 @@ daily = "12:00"
 enabled = false
 command = "uv run tools/bili_comments.py inbox"
 message = "有评论要处理（见下）。按 .agents/skills/comment-replies/SKILL.md：先整理新评论并草拟回复（第一部分，写入 state/replies/ 并运行 check），紧接着在这个会话里做审批（第三部分）：总览、提问卡片逐条请我选择或改写，最后统一确认后发送。"
+
+# The card in Simplified Chinese; a key left out shows the English above.
+[translations."zh-Hans"]
+name = "BILIBILI 运营助手"
+description = "B 站运营助手：投稿、包装优化、每日运营报告、评论互动管理、选题头脑风暴"
+capabilities = [
+  "起草标题、简介、标签和分区，你批准后用 biliup 上传投稿",
+  "按 B 站的标签和标题规则诊断包装，提高封面点击率",
+  "每天 10:00 生成运营报告：粉丝增长、视频日增量、值得关注的变化",
+  "每天 12:00 整理新评论，用你的口吻草拟回复，你逐条确认后统一发送",
+  "结合你的稿件数据和全站热点，一起头脑风暴新选题",
+  "给已发布的视频加互动组件（投票、关联视频、互动引导、评分），你逐条批准后提交并回读核对",
+]
+examples = [
+  "投稿 ~/Videos/my-video.mp4",
+  "帮我优化最近一期视频的标题和封面",
+  "最近我关注的方向有什么热点？一起想想下期选题",
+  "看看昨天的运营数据",
+  "处理评论",
+]

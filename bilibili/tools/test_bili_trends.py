@@ -56,6 +56,20 @@ class TestTrends(unittest.TestCase):
         c = bt.search_client({"cookie_file": "missing.json"}, Path(tempfile.mkdtemp()))
         self.assertEqual(c.cookies, {})
 
+    def test_rankings_default_to_overall(self):
+        self.assertEqual(bt.rankings_to_read({}), {0: "全站"})
+        self.assertEqual(bt.rankings_to_read({"rankings": {}}), {0: "全站"})
+
+    def test_rankings_from_config(self):
+        self.assertEqual(bt.rankings_to_read({"rankings": {"1008": "游戏", "1010": "知识"}}), {1008: "游戏", 1010: "知识"})
+
+    def test_example_config_reads_overall_ranking(self):
+        import tomllib
+        with open(Path(__file__).resolve().parent.parent / "config.example.toml", "rb") as f:
+            cfg = tomllib.load(f)
+        self.assertNotIn("biliup", cfg)
+        self.assertEqual(bt.rankings_to_read(cfg.get("trends", {})), {0: "全站"})
+
     def test_line(self):
         r = bt.video_row(hit("BVa", 12345, 3))
         self.assertIn("播放 1.2万", bt.line(r, NOW))

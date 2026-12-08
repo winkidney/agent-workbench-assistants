@@ -177,5 +177,45 @@ class TestIPv4(unittest.TestCase):
         self.assertIs(conn._create_connection, bc.ipv4_connection)
 
 
+class TestFindBiliup(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.home = self.dir / "home"
+        self.exe = self.make(self.dir / "bin" / "biliup")
+        self.nopath = mock.patch.dict(os.environ, {"PATH": str(self.dir / "empty")})
+
+    def make(self, path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("#!/bin/sh\n")
+        path.chmod(0o755)
+        return path
+
+    def find(self, config):
+        return bc.find_biliup(config, home=self.home)
+
+    def test_config_path_used_when_it_exists_here(self):
+        with self.nopath:
+            self.assertEqual(self.find({"biliup": str(self.exe)}), str(self.exe))
+
+    def test_config_path_from_another_computer_is_skipped(self):
+        with mock.patch.dict(os.environ, {"PATH": str(self.exe.parent)}):
+            self.assertEqual(self.find({"biliup": "/elsewhere/bin/biliup"}), str(self.exe))
+
+    def test_falls_back_to_path(self):
+        with mock.patch.dict(os.environ, {"PATH": str(self.exe.parent)}):
+            self.assertEqual(self.find({}), str(self.exe))
+            self.assertEqual(self.find({"biliup": ""}), str(self.exe))
+
+    def test_then_local_bin(self):
+        local = self.make(self.home / ".local" / "bin" / ("biliup.exe" if os.name == "nt" else "biliup"))
+        with self.nopath:
+            self.assertEqual(self.find({"biliup": "/elsewhere/biliup"}), str(local))
+
+    def test_none_anywhere_is_an_error(self):
+        with self.nopath, self.assertRaises(bc.BiliError) as e:
+            self.find({"biliup": "/elsewhere/biliup"})
+        self.assertIn("Install", str(e.exception))
+        self.assertIn("/elsewhere/biliup", str(e.exception))
+
 if __name__ == "__main__":
     unittest.main()

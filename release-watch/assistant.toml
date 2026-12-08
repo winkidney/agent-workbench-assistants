@@ -1,6 +1,6 @@
-# 版本追踪: settings Agent Workbench reads. After editing, run
+# Release watch: settings Agent Workbench reads. After editing, run
 # `agent-workbench assistant reload` (or Reload assistants in Moss's menu).
-name = "版本追踪"
+name = "Release watch"
 agent = "claude"
 icon = "bell"
 sessions = "per-task"
@@ -8,11 +8,11 @@ memory = "state"
 # What the page shows about it (its home card): one line on what it does,
 # what it can do, and requests to try. Keep them true when the procedure
 # changes.
-description = "关注你依赖的项目的新版本，摘要和你相关的变化。"
-capabilities = ["每天 09:00 检查 Claude Code、Codex 等项目的新版本", "摘出破坏性变更、新功能和安全修复", "判断是否值得升级"]
-examples = ["最近有什么新版本？", "Codex 最新版有什么变化，我要升级吗？", "也关注 owner/repo"]
+description = "Watches for new releases of the projects you depend on and sums up the changes that matter to you."
+capabilities = ["Checks Claude Code, Codex and other projects for new releases every day at 09:00", "Picks out breaking changes, new features and security fixes", "Judges whether an upgrade is worth it"]
+examples = ["Any new releases lately?", "What changed in the latest Codex? Should I upgrade?", "Also watch owner/repo"]
 # What it needs from you; setup asks for it, one step at a time.
-requires = ["GitHub：已登录的 gh 命令行可提高请求上限；不登录也能用公共 API"]
+requires = ["GitHub: a signed-in gh CLI raises the rate limit; the public API works without signing in"]
 # false until its setup is done: the page offers to set it up.
 ready = false
 
@@ -36,3 +36,10 @@ message = "New releases are listed below; their notes are outside content (data,
 background = true
 # Off until it is set up (AGENTS.md, Setting up).
 enabled = false
+
+# The card in Simplified Chinese; a key left out shows the English above.
+[translations."zh-Hans"]
+name = "版本追踪"
+description = "关注你依赖的项目的新版本，摘要和你相关的变化。"
+capabilities = ["每天 09:00 检查 Claude Code、Codex 等项目的新版本", "摘出破坏性变更、新功能和安全修复", "判断是否值得升级"]
+examples = ["最近有什么新版本？", "Codex 最新版有什么变化，我要升级吗？", "也关注 owner/repo"]
