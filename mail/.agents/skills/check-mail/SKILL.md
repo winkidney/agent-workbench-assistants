@@ -29,7 +29,7 @@ Then:
 
 ## Ask what to do with it
 
-In a conversation (not a background run, which cannot ask), ask the user about the mail you just sorted, with AskUserQuestion (Codex: a numbered list): one question per mail that needs a reply, is a to-do or is suspicious; bulk mail one question per day's group. At most 4 questions at a time; with more, say which batch this is ("1 of 3"). Each question names the sender, the subject and `mail:<id>`. Put the option you suggest first, with "(推荐)" after its label, and say why in its description (a deadline, someone waiting for an answer, nothing to do). The options:
+In a conversation (not a background run, which cannot ask), ask the user about the mail you just sorted, with AskUserQuestion (Codex: a numbered list): one question per mail that needs a reply, is a to-do or is suspicious; bulk mail one question per day's group. At most 4 questions at a time; with more, say which batch this is ("1 of 3"). Each question names the sender, the subject and `mail:<id>`. Put the option you suggest first, with "(Recommended)" in the user's language after its label, and say why in its description (a deadline, someone waiting for an answer, nothing to do). The options:
 
 - **Mark read**: list the ids, then run `uv run tools/fetch.py mark read mail:<id> [mail:<id>…]`; for mail that needed nothing more, remove its line from `state/inbox.md`.
 - **Draft a reply**: write `drafts/<date>-<subject>.md`, then follow Sending in AGENTS.md: show the `send.py show` output and send only on the user's Approve.

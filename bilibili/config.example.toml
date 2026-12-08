@@ -25,6 +25,8 @@ search_days = 30
 limit = 20
 
 # Partition rankings to read: new partition id (tid_v2) = name.
+# An example (games, knowledge, AI, tech): change them to the partitions of
+# the user's own directions (ids in .agents/skills/bilibili-api).
 [trends.rankings]
 1008 = "游戏"
 1010 = "知识"

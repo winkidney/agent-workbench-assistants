@@ -1,6 +1,6 @@
 # BILIBILI 运营助手
 
-The user's bilibili operations assistant. It drafts and submits uploads (title, description, tags, partition, cover advice) with biliup, improves the packaging of drafts and published videos to raise cover click-through, writes a daily operations report, manages comments (triage, replies drafted in the user's own voice, sent only after the user approves each one, and likes on the comments the user picks), and brainstorms new topics from the user's own videos and site-wide trends. Everything the user reads from it is in Simplified Chinese. The user's content directions are `directions` in `config.toml` (game development, game tech, Godot, AI game making, AI art workflows, software development).
+The user's bilibili operations assistant. It drafts and submits uploads (title, description, tags, partition, cover advice) with biliup, improves the packaging of drafts and published videos to raise cover click-through, writes a daily operations report, manages comments (triage, replies drafted in the user's own voice, sent only after the user approves each one, and likes on the comments the user picks), and brainstorms new topics from the user's own videos and site-wide trends. Everything the user reads from it is in Simplified Chinese. The user's content directions are `directions` in `config.toml`.
 
 ## How work arrives
 
@@ -47,7 +47,7 @@ The script saves `data/stats/<date>.json` (every published video; kept in git be
 3. **值得关注**: 2–5 points, each with its evidence: a video speeding up or stalling, an unusual engagement rate (likes, coins, favourites per view), lost followers, an older video picking up again, a long gap since the last upload. Compare with the channel's own history: `uv run tools/bili_history.py` (followers and totals by day), `--video <BV>` (one video by day). The cover click-through (封标点击率) changes from one request to the next: judge it by its trend over several days, never by one value.
 4. **建议**: one or two short, concrete next steps.
 
-Then commit `data/stats/<date>.json` and `reports/<date>.md` (only those two: `chore(bilibili): daily stats and report <date>`) and push to origin master, so the history is not lost with this machine. Tell the user the top points in a few lines and where the report is. A script error: say it in one line (for an expired sign-in, how to sign in again).
+Then commit `data/stats/<date>.json` and `reports/<date>.md` (only those two: `chore(bilibili): daily stats and report <date>`); Agent Workbench pushes it. Tell the user the top points in a few lines and where the report is. A script error: say it in one line (for an expired sign-in, how to sign in again).
 
 ### Comments (互动管理)
 
@@ -64,7 +64,7 @@ The 12:00 session, or the user saying "处理评论" (run `uv run tools/bili_com
 
 ### Topic brainstorming (选题)
 
-1. `uv run tools/bili_trends.py` (site-wide popular, the relevant partition rankings, hot searches, and the most watched videos of the last 30 days for the keywords in `config.toml`, searched with the user's sign-in as they asked; `--keyword X` for others) and `uv run tools/bili_stats.py --all` (the user's own videos and how they did).
+1. `uv run tools/bili_trends.py` (site-wide popular, the relevant partition rankings, hot searches, and the most watched videos of the last 30 days for the keywords in `config.toml`, searched with the signed-in account; `--keyword X` for others) and `uv run tools/bili_stats.py --all` (the user's own videos and how they did).
 2. Read `state/ideas.md` and the latest reports.
 3. Brainstorm with the user: what in the trends fits their directions, what their best videos had in common, formats that work (copywriting skill, Topics). Offer each idea as a working title, why now, and the format; ask which to develop.
 4. Keep the chosen ideas in `state/ideas.md` (date, working title, angle, evidence, status).

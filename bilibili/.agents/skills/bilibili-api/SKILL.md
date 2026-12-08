@@ -98,14 +98,7 @@ biliup -u <cookies> upload --title T --desc D --tag "a,b" --tid N [--tid-v2 N] [
 | 科技数码 | 1012 | 电脑 2099, 科技数码综合 2105 |
 | 绘画 | 1006 | 绘画学习 2057 |
 
-**Defaults for the user's directions** (a suggestion; bilibili decides):
-
-| Content | `tid` | `tid_v2` |
-| --- | --- | --- |
-| Godot or programming tutorials | 231 | 2099, or 2096 when AI |
-| AI art or game workflows | 231 | 2096 |
-| Devlogs showing gameplay | 17 | 2079 |
-| Art | 162 | 2057 |
+**Choosing a partition:** pick the closest ones from the tables above for the user's `directions` in `config.toml` (a suggestion; bilibili decides). Their own defaults, if they set any, are in `AGENTS.local.md`. For example, a programming tutorial: `tid` 231, `tid_v2` 2099.
 
 ## Endpoints the scripts use
 
@@ -166,7 +159,7 @@ biliup -u <cookies> upload --title T --desc D --tag "a,b" --tid N [--tid-v2 N] [
 
 **Seen on 2026-11-27:**
 
-- Anonymous keyword search (buvid3 from `finger/spi`, WBI signed) returned only `v_voucher`. With the user's sign-in it works, so `bili_trends.py` searches with the cookie file (the user agreed) and skips the searches, saying so, when blocked anyway.
+- Anonymous keyword search (buvid3 from `finger/spi`, WBI signed) returned only `v_voucher`. Signed in it works, so `bili_trends.py` searches with the cookie file and skips the searches, saying so, when blocked anyway.
 - `wbi/search/type` accepts `pubtime_begin_s` / `pubtime_end_s` (unix seconds): `order=click` within a 30-day window gives the month's most watched videos.
 - The 人工智能 (1011) ranking listed videos about 620 days old: treat it as stale.
 
