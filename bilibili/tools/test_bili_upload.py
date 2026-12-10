@@ -71,6 +71,19 @@ class TestValidate(Base):
     def test_already_submitted(self):
         self.assertTrue(any("已经提交" in e for e in bu.validate(self.draft(status="submitted", bvid="BV1"), self.dir, NOW)))
 
+    def test_draft_fields(self):
+        (self.dir / "c43.png").write_bytes(b"x")
+        ok = self.draft(cover="c.jpg", cover43="c43.png", partition="游戏", topic="独立游戏开发",
+                        collection="示例合集", draft_id=12345)
+        self.assertEqual(bu.validate(ok, self.dir, NOW), [])
+        self.assertEqual(bu.validate(self.draft(draft_id=0), self.dir, NOW), [])
+        errs = "\n".join(bu.validate(self.draft(cover43="missing.gif", partition=1, topic="字" * 41,
+                                                collection=2, draft_id=True), self.dir, NOW))
+        for pat in ("4:3 封面文件不存在", "partition 应为字符串", "topic 过长", "collection 应为字符串", "draft_id 应为正整数"):
+            self.assertIn(pat, errs)
+        self.assertTrue(any("4:3 封面应为 jpg" in e for e in bu.validate(self.draft(cover43="v.mp4"), self.dir, NOW)))
+        self.assertTrue(any("draft_id" in e for e in bu.validate(self.draft(draft_id=-5), self.dir, NOW)))
+
 
 class TestCommand(Base):
     def test_build(self):

@@ -100,6 +100,17 @@ biliup -u <cookies> upload --title T --desc D --tag "a,b" --tid N [--tid-v2 N] [
   - `append --vid BV file` adds a part to an existing video.
   - `comments` and `reply`: never used by this assistant.
 
+## Creator centre drafts (`tools/bili_draft.py`)
+
+Verified live on 2026-12-10. Because `biliup` neither saves web drafts nor sets the AI declaration or a separate 4:3 cover, `tools/bili_draft.py` drives a signed-in headless Chrome (Playwright, using Chrome or Playwright Chromium) on the creator centre upload form and clicks **存草稿** only:
+
+- **Hard safety lock:** network routes matching `/x/vu/web/add` or `/x/vu/web/edit` are aborted; the script never clicks 立即投稿.
+- **Cover upload:** `POST member.bilibili.com/x/vu/web/cover/up` uploads the 16:9 (`cover`) and optional 4:3 (`cover43`) images independently while `双比例同步改动` is unchecked (`req.cover` vs `req.cover43`).
+- **Draft endpoints:**
+  - `GET member.bilibili.com/x/vupre/web/draft/list?pn=1&ps=20` (lists drafts in the creator centre).
+  - `POST member.bilibili.com/x/vupre/web/draft/add` and `POST member.bilibili.com/x/vupre/web/draft/update` (response `{code: 0}`; payload carries `title`, `cover`, `cover43`, `human_type2`, `tid`, `tag`, `topic_id`, `creation_statement: {"id": 1}` for `含AI生成内容` or `{"id": -1}` for `内容无需标注`, `desc`, `videos[]`).
+  - Note the creator centre's web draft list UI lives at `/platform/upload-manager/article?group=draft&page=1` and opens a draft for editing at `/platform/upload/video/frame?type=draft&draftId=<id>`; the legacy `x/web/draft/list` returns `artlist: null`.
+
 ### Partitions
 
 - **On the web:** the submit page no longer lets you choose a second-level partition. bilibili predicts it from the frames, title and tags.

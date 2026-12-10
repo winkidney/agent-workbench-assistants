@@ -10,9 +10,12 @@
   uv run tools/bili_upload.py submit drafts/X.toml    upload and submit (after the user approved)
 
 A draft is a TOML file (see examples/draft.toml): title, files, desc, tags,
-tid, tid_v2, copyright, source, cover, dtime ("YYYY-MM-DD HH:MM"), dynamic,
+tid, tid_v2, copyright, source, cover, cover43, partition, topic,
+collection, draft_id, dtime ("YYYY-MM-DD HH:MM"), dynamic,
 mission_id (the numeric id of a bilibili activity to take part in),
-ai_declaration (the user's choice; biliup cannot set it, so `submit` reminds).
+ai_declaration (the user's choice; `bili_draft.py save` ticks it in the
+creator centre draft box, while `biliup` cannot set it so `submit`
+reminds afterwards).
 `submit` refuses a draft whose status is already "submitted", runs
 `biliup upload`, and writes status = "submitted" and the BV number back into
 the draft. It prints biliup's last lines and the video link.
@@ -115,6 +118,28 @@ def validate(d: dict, base: Path, now: float | None = None) -> list[str]:
             errs.append(f"封面文件不存在：{p}")
         elif p.suffix.lower() not in COVER_EXT:
             errs.append(f"封面应为 jpg 或 png：{p.name}")
+    cover43 = d.get("cover43")
+    if cover43:
+        if not isinstance(cover43, str):
+            errs.append("cover43 应为封面路径字符串")
+        else:
+            p = resolve(cover43, base)
+            if not p.is_file():
+                errs.append(f"4:3 封面文件不存在：{p}")
+            elif p.suffix.lower() not in COVER_EXT:
+                errs.append(f"4:3 封面应为 jpg 或 png：{p.name}")
+    for key in ("partition", "collection"):
+        if key in d and d[key] not in (None, "") and not isinstance(d[key], str):
+            errs.append(f"{key} 应为字符串")
+    if "topic" in d and d["topic"] not in (None, ""):
+        if not isinstance(d["topic"], str):
+            errs.append("topic 应为字符串")
+        elif len(d["topic"].strip()) > 40:
+            errs.append("topic 过长（上限 40 字）")
+    if "draft_id" in d and d["draft_id"] not in (None, 0):
+        did = d["draft_id"]
+        if isinstance(did, bool) or not isinstance(did, int) or did <= 0:
+            errs.append("draft_id 应为正整数，或删掉这一行")
     dt = str(d.get("dtime", "")).strip()
     if dt:
         try:
@@ -190,7 +215,8 @@ def submit(path: Path, config: dict) -> str:
     bvid = bvids[-1] if bvids else find_recent(b, cpath, str(d["title"]).strip())
     mark_submitted(path, bvid or "", datetime.now().strftime("%Y-%m-%d %H:%M"))
     link = f"https://www.bilibili.com/video/{bvid}" if bvid else "（没拿到 BV 号：到创作中心稿件管理查看）"
-    note = "\n需要 AI 声明：请到创作中心 → 稿件编辑 → 创作声明，勾选“使用人工智能合成技术”。" if d.get("ai_declaration") else ""
+    note = ("\n需要 AI 声明：biliup 无法设置，请到创作中心 → 稿件编辑 → 创作声明勾选“含AI生成内容”（下次可选 `bili_draft.py save` 存草稿自动勾选）。"
+            if d.get("ai_declaration") else "")
     return f"{tail}\n已提交：{link}{note}"
 
 

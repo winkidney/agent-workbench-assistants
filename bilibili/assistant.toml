@@ -16,7 +16,7 @@ memory = "state"
 # changes.
 description = "Bilibili channel helper: uploads, packaging, a daily operations report, comment management, topic brainstorming and video editing"
 capabilities = [
-  "Drafts the title, description, tags and partition, and uploads with biliup once you approve",
+  "Drafts the title, description, tags and partition, then saves to the creator centre draft box (AI declaration, dual covers, topic, collection) or submits with biliup once you approve",
   "Diagnoses packaging against bilibili's tag and title rules to raise cover click-through",
   "Writes an operations report every day at 10:00: follower growth, daily video gains, changes worth noting",
   "Sorts new comments every day at 12:00 and drafts replies in your voice; sends them together once you confirm each",
@@ -36,6 +36,7 @@ examples = [
 requires = [
   "biliup: the command-line uploader (the assistant can install it)",
   "Bilibili sign-in: run biliup login in a terminal and scan the QR code; the cookie is kept in ~/.config/assistant/secrets/bilibili-cookies.json (mode 600)",
+  "Chrome or Playwright Chromium: for saving drafts to the creator centre (bili_draft.py), editing published descriptions (bili_edit.py) and interactive components (bili_interact.py)",
   "For video editing only: ffmpeg with libass; a pixel font is optional",
 ]
 # false until its setup is done: the page offers to set it up.
@@ -98,7 +99,7 @@ message = "有评论要处理（见下）。按 .agents/skills/comment-replies/S
 name = "BILIBILI 运营助手"
 description = "B 站运营助手：投稿、包装优化、每日运营报告、评论互动管理、选题头脑风暴、视频剪辑"
 capabilities = [
-  "起草标题、简介、标签和分区，你批准后用 biliup 上传投稿",
+  "起草标题、简介、标签和分区，你批准后默认保存到创作中心草稿箱（支持勾选 AI 声明、16:9/4:3 双封面、话题、合集），也可用 biliup 直接投稿",
   "按 B 站的标签和标题规则诊断包装，提高封面点击率",
   "每天 10:00 生成运营报告：粉丝增长、视频日增量、值得关注的变化",
   "每天 12:00 整理新评论，用你的口吻草拟回复，你逐条确认后统一发送",

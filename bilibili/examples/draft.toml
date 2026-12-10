@@ -1,23 +1,38 @@
 # An upload draft: copy to drafts/<YYYY-MM-DD>-<slug>.toml and fill in.
 # Check with: uv run tools/bili_upload.py validate drafts/<file>.toml
-# `submit` adds status, bvid and submitted_at at the top.
+# Default workflow (saves to creator centre draft box with AI declaration, 4:3
+# cover, topic and optional collection):
+#   uv run tools/bili_draft.py show drafts/<file>.toml
+#   uv run tools/bili_draft.py save drafts/<file>.toml
+# Direct submission workflow (via biliup, adds status, bvid, submitted_at):
+#   uv run tools/bili_upload.py submit drafts/<file>.toml
 
 title = "【Godot 4】30 分钟做出可玩的平台跳跃原型｜零基础 P1"
 # One file per part (分 P), in order. Absolute paths, or relative to drafts/.
 files = ["/home/user/Videos/godot-platformer-p1.mp4"]
-# Optional: jpg or png. Without it bilibili picks a frame.
+# Optional: 16:9 cover (jpg or png). Without it bilibili picks a frame.
 cover = "/home/user/Videos/godot-platformer-p1-cover.jpg"
+# Optional: dedicated 4:3 feed cover for bili_draft.py save (requires `cover`).
+# cover43 = "/home/user/Videos/godot-platformer-p1-cover-4x3.jpg"
 # Old partition id (required by biliup; see .agents/skills/bilibili-api) and,
 # optionally, the new one. bilibili may reassign the partition itself.
 tid = 231
 tid_v2 = 2096
+# Optional web first-level partition for bili_draft.py (e.g. "游戏", "知识",
+# "人工智能", "科技数码"); inferred from tid_v2 / tid when left out.
+# partition = "科技数码"
 # 1 = 自制, 2 = 转载 (then `source` = the original's link).
 copyright = 1
 source = ""
+# Optional activity topic name (occupies 1 of the 10 tag slots) and collection
+# name ("加入合集") for bili_draft.py save.
+# topic = ""
+# collection = ""
 # Up to 10; no commas inside a tag.
 tags = ["Godot", "Godot4", "游戏开发", "独立游戏", "GDScript", "平台跳跃", "教程", "零基础"]
-# Ask the user every time; default false. biliup cannot set it: when true,
-# the user ticks 创作声明 → 使用人工智能合成技术 in the creator centre.
+# Ask the user every time; default false. bili_draft.py save ticks
+# 创作声明 → 含AI生成内容 in the creator centre draft box when true; biliup
+# cannot set it (for direct submit, the user ticks it in the creator centre).
 ai_declaration = false
 # Optional scheduled publishing, local time, 4 hours to 15 days ahead.
 dtime = ""

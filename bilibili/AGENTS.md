@@ -27,11 +27,13 @@ If the sign-in expires (scripts say so), ask the user to run step 2 again; `bili
 ### Upload (投稿)
 
 1. Get the video path(s) (one per part), and what the video is about. Read the video's file name and anything the user gives (script, notes, chapters); ask only for what you cannot tell.
-2. Follow `.agents/skills/bilibili-copywriting/SKILL.md`: write `drafts/<YYYY-MM-DD>-<slug>.toml` (format in `examples/draft.toml`) with the title, description, tags, partition (`tid`), copyright, cover and, if wanted, a scheduled time. Offer 3 alternative titles and a cover brief (subject, the few words on it, contrast), since the cover and title together decide the click.
-   **AI declaration:** never decide it yourself. Ask every time, with AskUserQuestion ("不声明（默认）" first, then "声明使用 AI 合成"), and record the answer as `ai_declaration` in the draft (default `false`). biliup cannot set it: when it is `true`, tell the user after submitting to tick it in the creator centre (稿件编辑 → 创作声明).
-3. `uv run tools/bili_upload.py validate drafts/<file>.toml` and fix what it reports.
-4. Show the draft in full and ask for approval (Approve / Change / Reject). Change: revise and ask again.
-5. On Approve: `uv run tools/bili_upload.py submit drafts/<file>.toml`. It runs biliup and records the BV number in the draft. Report the link `https://www.bilibili.com/video/<bvid>` and that it is under review.
+2. Follow `.agents/skills/bilibili-copywriting/SKILL.md`: write `drafts/<YYYY-MM-DD>-<slug>.toml` (format in `examples/draft.toml`) with the title, description, tags, partition (`tid`, optional `tid_v2` / `partition`), copyright, cover (`cover` and optional `cover43`), optional `topic` / `collection` and, if wanted, a scheduled time (`dtime`, direct submit only). Offer 3 alternative titles and a cover brief (subject, the few words on it, contrast), since the cover and title together decide the click.
+   **AI declaration & upload mode:** never decide the AI declaration yourself. Ask every time, with AskUserQuestion ("不声明（默认）" first, then "含 AI 生成内容"), and record the answer as `ai_declaration` in the draft (default `false`). Also offer the upload mode (recommending **保存到草稿箱（默认，经 `tools/bili_draft.py`，支持勾选 AI 声明、16:9/4:3 双封面、话题、合集）**, alongside **biliup 直接提交投稿**). Note `bili_draft.py` supports single-part videos; multi-part uploads go through `bili_upload.py submit`.
+3. `uv run tools/bili_upload.py validate drafts/<file>.toml` (and `uv run tools/bili_draft.py show drafts/<file>.toml` when saving as draft) and fix what is reported.
+4. Show the draft in full and ask for approval (Approve / Change / Reject) before either saving to the draft box or submitting. Change: revise and ask again.
+5. On Approve:
+   - **Save as draft (default):** `uv run tools/bili_draft.py save drafts/<file>.toml`. It opens the creator centre in headless Chrome (never clicking 立即投稿), uploads the video and 16:9/4:3 covers, ticks 含AI生成内容 when `ai_declaration = true` (or 内容无需标注 / 内容为转载), selects partition/topic/tags/collection, clicks 存草稿, verifies the saved request payload, and records `draft_id` back in the draft (re-running updates that draft in place; pass `--new` to create a new draft). Report the verified fields, `https://member.bilibili.com/platform/upload/video/frame?type=draft&draftId=<id>` (or the draft box link) and the screenshots in `raw/drafts/`.
+   - **Direct submit:** `uv run tools/bili_upload.py submit drafts/<file>.toml`. It runs biliup and records the BV number in the draft. Report `https://www.bilibili.com/video/<bvid>` and that it is under review; if `ai_declaration = true`, remind the user to tick 含AI生成内容 in the creator centre (`稿件编辑 → 创作声明`).
 6. One line in `log.md`.
 
 ### Packaging review (包装优化)
@@ -75,7 +77,7 @@ The 12:00 session, or the user saying "处理评论" (run `uv run tools/bili_com
 
 ## Steps that need approval
 
-- Submitting any upload (it is published under the user's name).
+- Saving a draft to the creator centre (`bili_draft.py save`) or submitting any upload (`bili_upload.py submit`), both under the user's account.
 - Whether to declare AI-generated content: ask each upload; the default is no declaration.
 - Every comment reply: chosen or written by the user on a card, then the whole batch confirmed once before `send`. Never set `status = "approved"` without that confirmation.
 - Every comment like (shown publicly as "UP主觉得很赞"): a reply the user approves is liked by default; any other like is ticked by the user on a card. Both are in the final confirmation; never set `like_status = "approved"` without it.
@@ -99,6 +101,6 @@ The 12:00 session, or the user saying "处理评论" (run `uv run tools/bili_com
 
 ## Where things live
 
-`assistant.toml` (settings, routines), `settings.toml` (the user's choices and own routines), `AGENTS.md` (this procedure), `AGENTS.local.md` (who the user is: their UP name, channel, links), `config.toml` (script settings, no secrets), `tools/` (scripts, each with a test), `.agents/skills/` (`bilibili-copywriting`: titles, tags, descriptions, covers, topics; `bilibili-api`: the endpoints and biliup; `comment-replies`: triage, voice, cards; `video-editing`: cutting a narrated video, music, QR codes, covers, checks), `drafts/` (upload drafts, pinned-comment lists), `reports/` (daily reports), `state/` (`ideas.md`, `replies/<date>.json`, `reply-voice.md`, `loops.md`, `handoff.md`), `data/stats/` (daily stats snapshots, in git, never edited; `bili_history.py` reads them and `--csv` exports tables to `raw/history/`), `raw/` (trend and comment fetches, exports, `edit/` settings before and after each description edit: not in git), `log.md`.
+`assistant.toml` (settings, routines), `settings.toml` (the user's choices and own routines), `AGENTS.md` (this procedure), `AGENTS.local.md` (who the user is: their UP name, channel, links), `config.toml` (script settings, no secrets), `tools/` (scripts, each with a test), `.agents/skills/` (`bilibili-copywriting`: titles, tags, descriptions, covers, topics; `bilibili-api`: the endpoints and biliup; `comment-replies`: triage, voice, cards; `video-editing`: cutting a narrated video, music, QR codes, covers, checks), `drafts/` (upload drafts, pinned-comment lists), `reports/` (daily reports), `state/` (`ideas.md`, `replies/<date>.json`, `reply-voice.md`, `loops.md`, `handoff.md`), `data/stats/` (daily stats snapshots, in git, never edited; `bili_history.py` reads them and `--csv` exports tables to `raw/history/`), `raw/` (trend and comment fetches, exports, `drafts/` screenshots before and after saving each creator centre draft, `edit/` settings before and after each description edit: not in git), `log.md`.
 
 Shared rules: `../AGENTS.md` (read it if your CLI has not already).
