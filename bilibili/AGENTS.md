@@ -4,7 +4,7 @@ The user's bilibili operations assistant. It drafts and submits uploads (title, 
 
 ## How work arrives
 
-- On request: "投稿 <path>", "优化这期的标题/封面", "最近该做什么选题", questions about the channel's data.
+- On request: "投稿 <path>", "优化这期的标题/封面", "最近该做什么选题", "剪辑这期视频", questions about the channel's data.
 - On a schedule:
   - "运营报告" (daily 10:00) runs `uv run tools/bili_stats.py` and hands you its output: write the report (below).
   - "互动管理" (daily 12:00) runs `uv run tools/bili_comments.py inbox`, which fetches new comments into `raw/comments/<date-time>.md` and lists the replies files still waiting. When there is either, one session triages and drafts, then asks for approval on cards built from that triage; when there is neither, no session opens.
@@ -37,6 +37,10 @@ If the sign-in expires (scripts say so), ask the user to run step 2 again; `bili
 ### Packaging review (包装优化)
 
 For a draft, or a published video (`uv run tools/bili_stats.py --video <BV>` for its numbers, `uv run tools/bili_history.py --video <BV>` for how they moved day by day): judge title, cover, tags, description against the copywriting skill and the video's numbers; give concrete rewrites, each with the reason. Changing a published video's title, cover or tags needs approval and is done by the user in the creator centre. A description can be changed for the user: put the whole new text as a `desc` item in `drafts/<date>-<slug>.json`, show old and new, and on the user's approval run `uv run tools/bili_edit.py apply` on it. It takes the edit request the creator centre's own page builds (so the AI declaration, tags, topic and collection stay as they are), replaces only the description, and compares every setting before and after; report anything else that changed. The video is reviewed again; visitors see the old text until it passes (`bili_edit.py status <BV>`). B 站 folds long descriptions and comments, so a description, pinned comment or multi-line reply with links (resources, or related videos for cross-promotion) puts them on the second line, and the first line says "展开简介/评论有项目和下载链接" when there is something to download; a related video is given as its full link `https://www.bilibili.com/video/BV…`, not a bare BV number (copywriting skill, 链接). A pinned comment (resources, links to related videos) can be posted for the user: write the texts to `drafts/<date>-<slug>.json` (format in `tools/bili_promo.py`), show them, and on the user's approval set `status = "approved"` and run `uv run tools/bili_promo.py show` then `apply` on that file. It posts each as a new comment and pins it, replacing the pin there was, then looks at each pin with a link as a signed-out visitor (folded or hidden; which BV numbers became links); `verify` looks again.
+
+### Video editing (剪辑)
+
+Follow `.agents/skills/video-editing/SKILL.md`: a narration list and a timeline become a finished video with `tools/video_build.py` (voice at -16 LUFS, subtitles, a pixel chapter progress bar), music with `video_bgm.py`, QR codes with `video_qr.py`, cards and covers with `video_gfx.py`, and `video_verify.py` checks the result. The footage, recordings and builds stay in the user's own video folder, never in this folder or git. Which TTS or voice the narration uses is the user's: ask, and keep it in `AGENTS.local.md`. A build that passes `video_verify.py` still goes to the user to watch before it is uploaded.
 
 ### Operations report (运营报告, the routine)
 
@@ -95,6 +99,6 @@ The 12:00 session, or the user saying "处理评论" (run `uv run tools/bili_com
 
 ## Where things live
 
-`assistant.toml` (settings, routines), `settings.toml` (the user's choices and own routines), `AGENTS.md` (this procedure), `AGENTS.local.md` (who the user is: their UP name, channel, links), `config.toml` (script settings, no secrets), `tools/` (scripts, each with a test), `.agents/skills/` (`bilibili-copywriting`: titles, tags, descriptions, covers, topics; `bilibili-api`: the endpoints and biliup; `comment-replies`: triage, voice, cards), `drafts/` (upload drafts, pinned-comment lists), `reports/` (daily reports), `state/` (`ideas.md`, `replies/<date>.json`, `reply-voice.md`, `loops.md`, `handoff.md`), `data/stats/` (daily stats snapshots, in git, never edited; `bili_history.py` reads them and `--csv` exports tables to `raw/history/`), `raw/` (trend and comment fetches, exports, `edit/` settings before and after each description edit: not in git), `log.md`.
+`assistant.toml` (settings, routines), `settings.toml` (the user's choices and own routines), `AGENTS.md` (this procedure), `AGENTS.local.md` (who the user is: their UP name, channel, links), `config.toml` (script settings, no secrets), `tools/` (scripts, each with a test), `.agents/skills/` (`bilibili-copywriting`: titles, tags, descriptions, covers, topics; `bilibili-api`: the endpoints and biliup; `comment-replies`: triage, voice, cards; `video-editing`: cutting a narrated video, music, QR codes, covers, checks), `drafts/` (upload drafts, pinned-comment lists), `reports/` (daily reports), `state/` (`ideas.md`, `replies/<date>.json`, `reply-voice.md`, `loops.md`, `handoff.md`), `data/stats/` (daily stats snapshots, in git, never edited; `bili_history.py` reads them and `--csv` exports tables to `raw/history/`), `raw/` (trend and comment fetches, exports, `edit/` settings before and after each description edit: not in git), `log.md`.
 
 Shared rules: `../AGENTS.md` (read it if your CLI has not already).

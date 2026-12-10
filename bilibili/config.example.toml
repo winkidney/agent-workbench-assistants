@@ -36,3 +36,27 @@ limit = 20
 # 1010 = "知识"
 # 1011 = "人工智能"
 # 1012 = "科技数码"
+
+[video]
+# The video_* editing tools (.agents/skills/video-editing). Every key is
+# optional and a command-line option wins over it. config.toml is synced to
+# every computer you have: set a path only when it is the same on all of
+# them, otherwise pass it on the command line.
+#
+# Where video_build.py writes when it gets no --out (default: build/ beside
+# the timeline). Keep it outside this assistant's folder.
+# out_dir = "<folder for builds>"
+# A pixel font (TTF/OTF) for the chapter names on the progress bar, covers
+# and cards, and its native pixel size (glyphs are enlarged by whole numbers).
+# pixel_font = "<path to a pixel font>"
+# pixel_font_size = 12
+# An installed font, by name, for burned-in subtitles; or a folder of fonts.
+# subtitle_font = "Noto Sans CJK SC"
+# fonts_dir = "<folder of fonts>"
+# Subtitles without punctuation (as --no-punct).
+# no_punct = false
+# Voice loudness target (LUFS) and the final x264 quality.
+# loudness = -16
+# crf = 17
+# How many LU the music sits under the voice (video_bgm.py).
+# bgm_below = 19

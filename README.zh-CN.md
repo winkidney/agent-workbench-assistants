@@ -16,7 +16,7 @@
 | [`mail`](mail) | 邮件助手 | 静默只读获取一个或多个 IMAP 邮箱的新邮件，你让它整理时才整理，每天早上汇总所有未读邮件，并逐封问你怎么处理；回复经你逐字审阅后才发出 | 每 30 分钟；10:00 汇总 |
 | [`code-reviewer`](code-reviewer) | Code Reviewer | 找出 GitHub 上等你 review 的 PR，经你同意后审查，批准后才发布意见 | 每 30 分钟 |
 | [`calendar`](calendar) | 日程助手 | 查询和添加日程（Google 日历、CalDAV、iCal），早上报告当天安排，开始前提醒 | 工作日 08:00；每 10 分钟 |
-| [`bilibili`](bilibili) | BILIBILI 运营助手 | 投稿包装、每日运营报告、评论整理和回复草稿、选题；方向在设置时由你填写 | 10:00 报告；12:00 评论 |
+| [`bilibili`](bilibili) | BILIBILI 运营助手 | 投稿包装、每日运营报告、评论整理和回复草稿、选题，以及剪辑口播视频的工具（字幕、BGM、二维码、封面、校验）；方向在设置时由你填写 | 10:00 报告；12:00 评论 |
 | [`release-watch`](release-watch) | 版本追踪 | 关注你依赖的 GitHub 项目，摘要和你相关的新版本 | 每天 09:00 |
 | [`site-watch`](site-watch) | 站点巡检 | 检查你的网站，只在宕机、恢复或证书快到期时通知你 | 每 15 分钟 |
 | [`quark`](quark) | 夸克网盘助手 | 通过非官方的 [kuake](https://github.com/zhangjingwei/kuake_cli) 命令行（按 SHA-256 锁定版本）列文件、上传、下载、整理，创建或转存分享；登录时它打开浏览器窗口让你扫码，分享、删除、移动前先问你 | 无（按需） |
