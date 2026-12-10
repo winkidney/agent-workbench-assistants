@@ -33,6 +33,9 @@ class TestPlan(unittest.TestCase):
         self.assertEqual(vbg.tail_silence(log + "[silencedetect] silence_start: 8.25\n", 10.0), 8.25)
         self.assertEqual(vbg.tail_silence(log + "silence_start: 8.25\nsilence_end: 10 | silence_duration: 1.75\n", 10.0), 8.25)
         self.assertIsNone(vbg.tail_silence("", 10.0))
+        soft = "silence_start: 170.2\nsilence_end: 175.39 | silence_duration: 5.19\n"  # ends 0.51 s early
+        self.assertIsNone(vbg.tail_silence(soft, 175.9))
+        self.assertEqual(vbg.tail_silence(soft, 175.9, slack=1.0), 170.2)
 
     def test_loops_cover_the_video(self):
         n, xf = vbg.plan_loops(100.0, 30.0, 3.0)

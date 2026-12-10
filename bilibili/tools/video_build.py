@@ -391,7 +391,8 @@ def clip_inputs(clip: dict, frames: int, fps: int, size: list[int], idx: int, tm
         span = max(1.0 / fps, t1 - t0)
         mode = clip["mode"]
         if mode == "loop":
-            piece = tmp / f"loop-{key_of(clip)}.mp4"
+            # The source's size and time are in the name, so a file replaced in place is cut again.
+            piece = tmp / f"loop-{key_of({**clip, 'file': file_stamp(src)})}.mp4"
             if not piece.is_file():
                 run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{t0:.3f}", "-t", f"{span:.3f}",
                      "-i", str(src), "-an", "-c:v", "libx264", "-qp", "0", "-preset", "ultrafast", str(piece)])

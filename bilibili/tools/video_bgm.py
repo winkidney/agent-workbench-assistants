@@ -13,8 +13,11 @@
    EBU R128, and sets the music `--below` LU under the voice (19 by
    default: -35 LUFS under a -16 LUFS voice), or at `--bgm-lufs`. One gain
    for the whole video, no ducking: the bed stays as loud everywhere.
-2. Cuts the silence at the end of the music (found with silencedetect,
-   or at `--trim-end` seconds), so the loop has no gap.
+2. Cuts the silence at the end of the music (found with silencedetect
+   under `--silence-db`, and ending within `--tail-slack` seconds of the
+   end), or at `--trim-end` seconds, so the loop has no gap. A soft
+   fade-out may need a higher `--silence-db` (-40) and a larger
+   `--tail-slack` (1), or the end set by hand with `--trim-end`.
 3. Loops it with triangular crossfades as long as the video, fades it in
    and out, mixes it under the voice (a mono voice goes to both channels
    at -3.01 dB, constant power, so its loudness stays the same) and
@@ -100,6 +103,8 @@ def main(argv: list[str] | None = None) -> int:
     trim.add_argument("--trim-end", type=float, help="cut the music here (seconds) instead of finding the silence")
     trim.add_argument("--no-trim", action="store_true", help="keep the music's end as it is")
     ap.add_argument("--silence-db", type=float, default=-50.0, help="what counts as silence (default -50 dB)")
+    ap.add_argument("--tail-slack", type=float, default=0.05,
+                    help="a silence ending this close to the end (s) still counts as the end (default 0.05)")
     ap.add_argument("--crossfade", type=float, default=3.0)
     ap.add_argument("--fade-in", type=float, default=1.2)
     ap.add_argument("--fade-out", type=float, default=3.5)
@@ -133,9 +138,12 @@ def main(argv: list[str] | None = None) -> int:
         elif not args.no_trim:
             p = run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(args.bgm), "-af",
                      f"silencedetect=noise={args.silence_db}dB:d=0.5", "-f", "null", "-"])
-            cut = tail_silence(p.stderr, music_full)
+            cut = tail_silence(p.stderr, music_full, args.tail_slack)
             if cut is not None and cut > 1.0:
                 music, note = cut, f"去掉尾部静音 {music_full - cut:.2f} 秒"
+            else:
+                note = (f"没找到尾部静音（{args.silence_db:g} dB）：渐弱结尾可放宽 --silence-db/--tail-slack，"
+                        f"或用 --trim-end 手动指定")
         n, xf = plan_loops(video_dur, music, args.crossfade)
 
         voice_l = loudness(voice_src, None if args.voice else "0:a:0")

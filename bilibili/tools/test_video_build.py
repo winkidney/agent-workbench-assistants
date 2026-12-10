@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -132,10 +133,11 @@ class TestBar(unittest.TestCase):
         out = Path(tempfile.mkdtemp())
         font = vc.load_font(None, 12)
         base, fill, actives = vb.build_bar(tl, out, vb.BAR_COLORS, 30, font, 10)
-        self.assertEqual(Image.open(base).size, (400, 30))
-        self.assertEqual(Image.open(fill).size[0], 400)
+        with Image.open(base) as b, Image.open(fill) as f, Image.open(actives[0][0]) as a:
+            self.assertEqual(b.size, (400, 30))
+            self.assertEqual(f.size[0], 400)
+            self.assertIsNotNone(a.getbbox())
         self.assertEqual([round(a[1], 2) for a in actives], [0.0, 4.0])
-        self.assertIsNotNone(Image.open(actives[0][0]).getbbox())
         _, _, again = vb.build_bar(tl, out, vb.BAR_COLORS, 30, None, 12)  # no font: no names, still a bar
         self.assertEqual(len(again), 2)
 
@@ -226,6 +228,25 @@ class TestBuild(unittest.TestCase):
         self.assertEqual(code, 0, log)
         self.assertIn("渲染 c1", log)
         self.assertNotIn("渲染 c2", log)
+
+    def test_loop_piece_follows_the_source_file(self):
+        d = Path(tempfile.mkdtemp())
+        src = d / "loop.mp4"
+        clip = {"src": str(src), "t0": 0.0, "t1": 0.5, "mode": "loop", "zoom": [1.0, 0.5, 0.5], "weight": 1.0,
+                "min_rate": 0.72}
+
+        def piece():
+            args, _ = vb.clip_inputs(clip, 10, 10, [160, 90], 0, d, vb.media_info())
+            return Path(args[args.index("-i") + 1])
+        ff("-f", "lavfi", "-i", "color=c=red:size=160x90:rate=10", "-t", "1", "-pix_fmt", "yuv420p", str(src))
+        first = piece()
+        self.assertTrue(first.is_file())
+        self.assertEqual(piece(), first)  # same file: cut once
+        ff("-f", "lavfi", "-i", "color=c=blue:size=160x90:rate=10", "-t", "2", "-pix_fmt", "yuv420p", str(src))
+        os.utime(src, (first.stat().st_mtime + 10,) * 2)
+        second = piece()
+        self.assertNotEqual(second, first)  # replaced in place: cut again
+        self.assertTrue(second.is_file())
 
     def test_dry_run_and_missing_source(self):
         out = self.d / "dry"

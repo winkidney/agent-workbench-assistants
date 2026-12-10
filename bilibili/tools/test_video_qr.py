@@ -32,11 +32,8 @@ OFFLINE = dict(os.environ, UV_OFFLINE="1")
 
 
 def cv2_available() -> bool:
-    try:
-        import cv2  # noqa: F401
-        return True
-    except ImportError:
-        pass
+    # The round trip runs the command through uv offline, so OpenCV must be
+    # in uv's cache; an OpenCV installed elsewhere does not count.
     if not shutil.which("uv"):
         return False
     p = subprocess.run(["uv", "run", "--quiet", "--with", "opencv-python-headless", "python", "-c", "import cv2"],

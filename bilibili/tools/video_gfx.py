@@ -10,7 +10,7 @@
   uv run tools/video_gfx.py upscale IN OUT (--factor N | --to WxH)
   uv run tools/video_gfx.py card   --out later.mp4 [--text "数分钟后……"] [--sub "…"] [--seconds 1.6]
   uv run tools/video_gfx.py cover  --out cover.png --title "大字" [--sub "…"] [--badge "P3"] [--bg IMG]
-                                   [--sizes 1920x1080,1440x1080]
+                                   [--sizes 1920x1080,1440x1080] [--no-outline]
 
 - audit: the characters the font lacks (drawn as its "missing" glyph), in
   the texts or files given (a .json file: all its strings, so a narration
@@ -20,7 +20,7 @@
 - card: a short silent clip for a time skip: a dithered background, a
   framed card, the text (trailing "…" blink), an optional second line.
   A .png --out writes one still instead.
-- cover: big pixel title with outline and shadow, optional line below and
+- cover: big pixel title with outline (`--no-outline`: none) and shadow, optional line below and
   corner badge, over an image (cropped to fill) or a dithered background.
   Text stays inside the centre 4:3 area so the 4:3 crop keeps it. One PNG
   per size, `<out>-<W>x<H>.png`, plus `<out>-thumb.png` at feed size
@@ -228,7 +228,8 @@ def cmd_card(out: Path, size, fps: int, seconds: float, font, text: str, sub: st
     return f"转场卡 {seconds:g} 秒 / {n} 帧 @ {fps} fps：{out}"
 
 
-def cover_image(size, font, title: str, sub: str, badge: str, bg_path: Path | None, col: dict):
+def cover_image(size, font, title: str, sub: str, badge: str, bg_path: Path | None, col: dict,
+                outline: bool = True):
     from PIL import Image, ImageDraw, ImageOps
     w, h = size
     if bg_path:
@@ -246,10 +247,10 @@ def cover_image(size, font, title: str, sub: str, badge: str, bg_path: Path | No
     gap = round(h * 0.035)
     block = tm.height + (gap + sm.height if sm else 0)
     ty = h - pad - round(h * 0.06) - block
-    draw_text(im, font, title, tf, ((w - tm.width) // 2, ty), col["ink"], col["shade"], outline=True)
+    draw_text(im, font, title, tf, ((w - tm.width) // 2, ty), col["ink"], col["shade"], outline=outline)
     if sm:
         draw_text(im, font, sub, sf, ((w - sm.width) // 2, ty + tm.height + gap), col["sub_color"], col["shade"],
-                  outline=True)
+                  outline=outline)
     if badge:
         bf = fit_factor(font, badge, safe_w // 3, round(h * 0.07))
         bm = pixel_mask(font, badge, bf)
@@ -262,7 +263,8 @@ def cover_image(size, font, title: str, sub: str, badge: str, bg_path: Path | No
     return im
 
 
-def cmd_cover(out: Path, sizes, font, title: str, sub: str, badge: str, bg: Path | None, col: dict) -> str:
+def cmd_cover(out: Path, sizes, font, title: str, sub: str, badge: str, bg: Path | None, col: dict,
+              outline: bool = True) -> str:
     from PIL import Image
     check_glyphs(font, [title, sub, badge])
     if bg and not bg.is_file():
@@ -270,7 +272,7 @@ def cmd_cover(out: Path, sizes, font, title: str, sub: str, badge: str, bg: Path
     out.parent.mkdir(parents=True, exist_ok=True)
     written = []
     for i, size in enumerate(sizes):
-        im = cover_image(size, font, title, sub, badge, bg, col)
+        im = cover_image(size, font, title, sub, badge, bg, col, outline)
         p = out.with_name(f"{out.stem}-{size[0]}x{size[1]}{out.suffix or '.png'}")
         im.save(p)
         written.append(p)
@@ -322,6 +324,7 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("--badge", default="")
     v.add_argument("--bg", type=Path)
     v.add_argument("--sizes", default="1920x1080,1440x1080")
+    v.add_argument("--no-outline", action="store_true", help="drop shadow only, no ring around the letters")
     args = ap.parse_args(argv)
     try:
         if args.cmd == "upscale":
@@ -342,7 +345,8 @@ def main(argv: list[str] | None = None) -> int:
             print(cmd_card(args.out, wh(args.size), args.fps, args.seconds, font, args.text, args.sub, col, args.scale))
         else:
             sizes = [wh(s) for s in args.sizes.split(",") if s.strip()]
-            print(cmd_cover(args.out, sizes, font, args.title, args.sub, args.badge, args.bg, col))
+            print(cmd_cover(args.out, sizes, font, args.title, args.sub, args.badge, args.bg, col,
+                            not args.no_outline))
     except (VideoError, OSError, json.JSONDecodeError) as e:
         print(f"video_gfx: {e}", file=sys.stderr)
         return 1

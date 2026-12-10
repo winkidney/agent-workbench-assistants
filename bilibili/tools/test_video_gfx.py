@@ -129,6 +129,20 @@ class TestCardAndCover(unittest.TestCase):
         with self.assertRaisesRegex(vg.VideoError, "背景图"):
             vg.cmd_cover(d / "x.png", [(640, 360)], font, "A", "", "", d / "none.png", COL)
 
+    def test_cover_without_outline(self):
+        font = vc.load_font(None, 12)
+        d = Path(tempfile.mkdtemp())
+        Image.new("RGB", (64, 36), (200, 30, 30)).save(d / "bg.png")
+
+        def shade_pixels(outline):
+            im = vg.cover_image((640, 360), font, "BIG", "", "", d / "bg.png", COL, outline)
+            return dict((c, n) for n, c in im.getcolors(640 * 360)).get(COL["shade"], 0)
+        ring, plain = shade_pixels(True), shade_pixels(False)
+        self.assertGreater(plain, 0)  # the drop shadow is still there
+        self.assertGreater(ring, plain)
+        self.assertEqual(quiet(vg.main, ["cover", "--out", str(d / "c.png"), "--title", "A", "--sizes", "160x90",
+                                         "--no-outline", "--config", "/nonexistent.toml"])[0], 0)
+
     def test_dither_uses_few_colours(self):
         im = vg.dither_bg(200, 100, (0, 0, 0), (70, 70, 70), levels=7)
         self.assertLessEqual(len(im.getcolors()), 7)

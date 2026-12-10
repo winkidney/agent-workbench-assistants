@@ -166,18 +166,18 @@ def wrap(text: str, max_units: float) -> list[str]:
     if width_units(text) <= max_units:
         return [text]
     rows: list[str] = []
+    seps: list[str] = []  # what each break removed: " " at a space, "" elsewhere
     cur, last = "", -1
     for ch in text:
         cur += ch
         if ch in BREAKS:
             last = len(cur)
         if width_units(cur) > max_units:
-            if last > max(2, len(cur) // 2):
-                rows.append(cur[:last].strip())
-                cur = cur[last:].lstrip()
-            else:
-                rows.append(cur[:-1].strip())
-                cur = cur[-1:].lstrip()
+            cut = last if last > max(2, len(cur) // 2) else len(cur) - 1
+            head, cur = cur[:cut], cur[cut:]
+            seps.append(" " if head[-1:].isspace() or cur[:1].isspace() else "")
+            rows.append(head.strip())
+            cur = cur.lstrip()
             last = -1
             for i, c in enumerate(cur):
                 if c in BREAKS:
@@ -185,7 +185,9 @@ def wrap(text: str, max_units: float) -> list[str]:
     if cur.strip():
         rows.append(cur.strip())
     if len(rows) >= 2 and width_units(rows[-1]) <= 4.0:
-        merged = f"{rows[-2]} {rows[-1]}"
+        # A short last row goes back onto the one before, rejoined as the
+        # text had it: a space only where the break took one out.
+        merged = rows[-2] + seps[len(rows) - 2] + rows[-1]
         if width_units(merged) <= max_units + 3.0:
             rows[-2:] = [merged]
     return [r for r in rows if r]
@@ -245,6 +247,16 @@ def pixel_mask(font, text: str, factor: int):
 
 # --- OpenCV, only when a check needs it -----------------------------------
 
+def find_uv(home: Path | None = None) -> str | None:
+    """uv on PATH, or where its installer puts it (~/.local/bin/uv): a
+    routine or a minimal shell may not have that folder on PATH."""
+    found = shutil.which("uv")
+    if found:
+        return found
+    p = (home or Path.home()) / ".local" / "bin" / "uv"
+    return str(p) if p.is_file() and os.access(p, os.X_OK) else None
+
+
 def need_cv2():
     """OpenCV, imported on demand. When this environment lacks it, run the
     same command again through `uv run --with opencv-python-headless`, so
@@ -254,13 +266,14 @@ def need_cv2():
         return cv2
     except ImportError:
         pass
-    if os.environ.get(CV2_FLAG) or not shutil.which("uv"):
+    uv = find_uv()
+    if os.environ.get(CV2_FLAG) or not uv:
         raise VideoError("缺少 OpenCV：用 `uv run --with opencv-python-headless <脚本> …` 运行，或加 --no-verify 跳过解码校验")
     env = dict(os.environ, **{CV2_FLAG: "1"})
     print("解码校验要用 OpenCV：经 uv 临时装入（第一次会下载）…", file=sys.stderr)
     sys.stdout.flush()
     sys.stderr.flush()
-    os.execvpe("uv", ["uv", "run", "--quiet", "--with", "opencv-python-headless", sys.argv[0], *sys.argv[1:]], env)
+    os.execve(uv, [uv, "run", "--quiet", "--with", "opencv-python-headless", sys.argv[0], *sys.argv[1:]], env)
 
 
 def decode_qr(cv2, path: Path) -> dict:

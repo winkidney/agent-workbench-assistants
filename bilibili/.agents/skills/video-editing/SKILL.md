@@ -31,7 +31,7 @@ description: 剪辑一期口播视频：用 tools/video_build.py 按时间线和
 5. **改了以后**：
    - 只改字幕文字、章节短名或进度条配色：`--recomposite`，不重渲各章，只重新合成（章节时长变了它会停下并说明）。
    - 改了某个镜头：直接再跑一遍，只重渲变了的章节（`--force` 全部重渲）。
-6. **BGM**：`uv run tools/video_bgm.py build/<name>-voice.mp4 --bgm music.mp3 --voice build/<name>-voice-48k.wav`。默认比口播低 19 LU（-16 → -35 LUFS），整片恒定音量、不闪避；自动去掉音乐尾部静音，交叉淡化循环；画面 `-c:v copy` 原样保留。输出 `<视频>-bgm.mp4`。音乐的版权和授权问用户，写进简介的素材来源。
+6. **BGM**：`uv run tools/video_bgm.py build/<name>-voice.mp4 --bgm music.mp3 --voice build/<name>-voice-48k.wav`。默认比口播低 19 LU（-16 → -35 LUFS），整片恒定音量、不闪避；自动去掉音乐尾部静音（-50 dB 以下、一直持续到结尾的部分），交叉淡化循环；画面 `-c:v copy` 原样保留。输出 `<视频>-bgm.mp4`。音乐的版权和授权问用户，写进简介的素材来源。
 7. **校验**：`uv run tools/video_verify.py build/<name>-voice-bgm.mp4 --timeline build/timeline.resolved.json --channels 2 --subs build/subtitles.srt --no-punct --qr=-3=<链接> --frames 5,60,120 --black`。全部 PASS 才算通过；截图（`<视频>-verify/`）给用户看。
 8. **封面**：`uv run tools/video_gfx.py cover --out cover.png --title "3–8 字结论" --sub "补充一句" --badge "P3" --bg 关键帧.png`，生成 16:9 和 4:3 两张和一张 320×180 小图；按 `bilibili-copywriting` 的封面要求判断，小图上看不清就删字。
 9. 交给投稿流程（`AGENTS.md` 的 Upload）。
@@ -91,13 +91,13 @@ description: 剪辑一期口播视频：用 tools/video_build.py 按时间线和
 
 进度条配色在时间线 `style.bar` 里改：`bg`、`seg`、`active`、`track`、`label`、`label_active`、`accent`、`edge`，写 `#RRGGBB` 或 `#RRGGBBAA`。字幕每行宽度可用 `style.subtitle.max_units` 调（一个汉字算 1，ASCII 字符算 0.55；1080p 默认 22.5）。
 
-**video_bgm.py**：`--below 19`（比口播低多少 LU，`config.toml` 的 `bgm_below`）或 `--bgm-lufs -35`（直接给响度）；`--trim-end 秒`（手动指定音乐截止点）或 `--no-trim`；`--crossfade 3`、`--fade-in 1.2`、`--fade-out 3.5`、`--limit -1.5`（限幅 dBTP）；不给 `--voice` 时用视频自带的声音。
+**video_bgm.py**：`--below 19`（比口播低多少 LU，`config.toml` 的 `bgm_below`）或 `--bgm-lufs -35`（直接给响度）；`--silence-db -50` 和 `--tail-slack 0.05`（多安静算静音、静音结束点离结尾多近仍算到结尾）；`--trim-end 秒`（手动指定音乐截止点）或 `--no-trim`。结尾是渐弱的音乐，默认阈值常常找不到静音（输出会说"没找到尾部静音"）：先试 `--silence-db -40 --tail-slack 1`，还不行就听一下结尾、用 `--trim-end` 手动指定；`--crossfade 3`、`--fade-in 1.2`、`--fade-out 3.5`、`--limit -1.5`（限幅 dBTP）；不给 `--voice` 时用视频自带的声音。
 
 **video_qr.py**：`--scale N`（每个模块 N 像素）或 `--fit 像素`（能放下的最大整数倍）、`--border 4`、`--fg/--bg RRGGBB`、`--no-verify`。纠错等级 M，最多 180 字节。放进画面后别再缩放到非整数倍；深色码、浅色底，对比度要够。
 
 **video_verify.py**：`--timeline`（给出分辨率、帧率、时长）或 `--size`、`--fps`、`--duration`；`--lufs -16 --lufs-tol 1 --max-tp -1`；`--audio-rate 48000`、`--channels`；`--subs` + `--no-punct`；`--qr 时间=内容`（时间为负数表示从结尾倒数；内容留空只要求能解出东西）；`--frames`；`--black`；`--evidence` 截图和报告目录。
 
-**video_gfx.py**：`audit`（`--text`、`--file`，.json 文件检查其中全部字符串）、`upscale`（`--factor` 或 `--to 宽x高`）、`card`（`--text`、`--sub`、`--seconds`、`--size`、`--fps`、`--scale`；`--out` 是 .png 时只出一张静帧）、`cover`（`--title`、`--sub`、`--badge`、`--bg`、`--sizes`）。配色 `--bg-top`、`--bg-bottom`、`--ink`、`--accent`、`--sub-color`、`--shade`、`--card`。
+**video_gfx.py**：`audit`（`--text`、`--file`，.json 文件检查其中全部字符串）、`upscale`（`--factor` 或 `--to 宽x高`）、`card`（`--text`、`--sub`、`--seconds`、`--size`、`--fps`、`--scale`；`--out` 是 .png 时只出一张静帧）、`cover`（`--title`、`--sub`、`--badge`、`--bg`、`--sizes`、`--no-outline` 只留投影不描边）。配色 `--bg-top`、`--bg-bottom`、`--ink`、`--accent`、`--sub-color`、`--shade`、`--card`。
 
 ## 注意
 

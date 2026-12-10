@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import video_common as vc  # noqa: E402
@@ -75,7 +76,14 @@ class TestWrap(unittest.TestCase):
 
     def test_orphan_tail_merged(self):
         rows = vc.wrap("一二三四五六七八九十 好", 10)
-        self.assertEqual(rows, ["一二三四五六七八九十 好"])
+        self.assertEqual(rows, ["一二三四五六七八九十 好"])  # broken at a space: the space comes back
+
+    def test_orphan_after_hard_break_gets_no_space(self):
+        self.assertEqual(vc.wrap("一二三四五六七八九十好", 10), ["一二三四五六七八九十好"])
+        self.assertEqual(vc.wrap("一二三四五六七八九十，好", 10), ["一二三四五六七八九十，好"])
+        rows = vc.wrap("一二三四五六七八九十一二三四五六七八九十好", 10)
+        self.assertEqual("".join(rows), "一二三四五六七八九十一二三四五六七八九十好")
+        self.assertNotIn(" ", "".join(rows))
 
 
 class TestParsing(unittest.TestCase):
@@ -117,6 +125,20 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(vc.pick(None, cfg, "crf", 17), 17)
         self.assertEqual(vc.expand(cfg["pixel_font"]), Path.home() / "f.ttf")
         self.assertIsNone(vc.expand(""))
+
+
+class TestFindUv(unittest.TestCase):
+    def test_local_bin_fallback(self):
+        home = Path(tempfile.mkdtemp())
+        with mock.patch.object(vc.shutil, "which", return_value=None):
+            self.assertIsNone(vc.find_uv(home))
+            uv = home / ".local" / "bin" / "uv"
+            uv.parent.mkdir(parents=True)
+            uv.write_text("#!/bin/sh\n")
+            uv.chmod(0o755)
+            self.assertEqual(vc.find_uv(home), str(uv))
+        with mock.patch.object(vc.shutil, "which", return_value="/usr/bin/uv"):
+            self.assertEqual(vc.find_uv(home), "/usr/bin/uv")
 
 
 class TestPixelFont(unittest.TestCase):
